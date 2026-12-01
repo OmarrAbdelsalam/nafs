@@ -380,7 +380,6 @@ export const MyBooking: React.FC = () => {
                 const studentPhoto = details.find((d: any) => d.type === "student_photo")?.value;
                 const addons = details.find((d: any) => d.type === "addons")?.value;
                 const program = details.find((d: any) => d.type === "program")?.value;
-                const studyMode = details.find((d: any) => d.type === "study_mode")?.value;
                 const tripCompanions = details.filter((d: any) => d.type === "companion");
 
                 return (
@@ -534,15 +533,22 @@ export const MyBooking: React.FC = () => {
 
                             {isTrip && program && (
                               <div className="flex items-center justify-between gap-3 px-4 py-3">
-                                <span className="text-slate-500 font-medium text-xs sm:text-sm shrink-0">المنحة</span>
+                                <span className="text-slate-500 font-medium text-xs sm:text-sm shrink-0">البرنامج</span>
                                 <span className="font-bold text-slate-800 text-xs sm:text-sm text-left">{programLabel(program)}</span>
                               </div>
                             )}
 
-                            {isTrip && studyMode && (
-                              <div className="flex items-center justify-between px-4 py-3">
-                                <span className="text-slate-500 font-medium text-xs sm:text-sm">نظام الدراسة</span>
-                                <span className="font-bold text-slate-800 text-xs sm:text-sm">{studyMode}</span>
+                            {isTrip && (
+                              <div className="flex items-start justify-between gap-3 px-4 py-3">
+                                <span className="text-slate-500 font-medium text-xs sm:text-sm shrink-0">الحضور</span>
+                                <span className="font-bold text-slate-800 text-xs sm:text-sm text-left">
+                                  الخريج{tripCompanions.length > 0 ? ` + ${tripCompanions.length} مرافق` : " بس"}
+                                  {tripCompanions.map((c: any, i: number) => (
+                                    <span key={i} className="block text-slate-500 font-medium text-[11px] sm:text-xs mt-0.5">
+                                      {c.name || c.value}
+                                    </span>
+                                  ))}
+                                </span>
                               </div>
                             )}
 

@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { CheckCircle, Download, ArrowRight, ArrowLeft, Loader2, ChevronDown, BookOpen, GraduationCap, Phone } from "lucide-react";
+import { CheckCircle, Download, ArrowRight, ArrowLeft, Loader2, GraduationCap, Phone, UserPlus, Trash2 } from "lucide-react";
 import StepIndicator from "@/components/StepIndicator";
 import PaymentUpload from "@/components/PaymentUpload";
 import { publicSupabase as supabase } from "@/integrations/supabase/publicClient";
@@ -9,11 +9,7 @@ import { EVENT, programLabel } from "@/config/event";
 interface FormData {
   fullName: string;
   whatsapp: string;
-  governorate: string;
-  status: string;
-  qualification: string;
   program: string;
-  studyMode: string;
   paymentMethod: "instapay" | "vodafone" | "orange";
   transactionNumber: string;
   senderPhone: string;
@@ -23,11 +19,7 @@ interface FormData {
 const emptyForm: FormData = {
   fullName: "",
   whatsapp: "",
-  governorate: "",
-  status: "",
-  qualification: "",
   program: "",
-  studyMode: "",
   paymentMethod: "instapay",
   transactionNumber: "",
   senderPhone: "",
@@ -36,55 +28,27 @@ const emptyForm: FormData = {
 
 const isValidPhone = (p: string) => /^01\d{9}$/.test(p);
 
-// زرار اختيار واحد من مجموعة (بنستخدمه للحالة والمؤهل ونظام الدراسة)
-const ChoiceChips = ({
-  options,
-  value,
-  onChange,
-}: {
-  options: readonly string[];
-  value: string;
-  onChange: (v: string) => void;
-}) => (
-  <div className="flex flex-wrap gap-2.5">
-    {options.map((o) => (
-      <button
-        key={o}
-        type="button"
-        onClick={() => onChange(o)}
-        className={`py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold transition-all border ${
-          value === o
-            ? "bg-primary text-white border-primary shadow-xs"
-            : "bg-background border-border hover:border-primary/50 text-foreground"
-        }`}
-      >
-        {o}
-      </button>
-    ))}
-  </div>
-);
-
-export const ScholarshipForm: React.FC = () => {
+export const GraduationTicketForm: React.FC = () => {
   const [currentStep, setCurrentStep] = useState(1);
   const [formData, setFormData] = useState<FormData>(emptyForm);
+  const [companions, setCompanions] = useState<string[]>([]);
   const [paymentScreenshot, setPaymentScreenshot] = useState<File | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [orderNumber, setOrderNumber] = useState<string | null>(null);
 
-  const totalSteps = 4;
-  const stepLabels = ["بياناتك", "المؤهل", "المنحة", "الدفع والإيصال"];
-  const totalPrice = EVENT.price;
+  const totalSteps = 3;
+  const stepLabels = ["بيانات الخريج", "المرافقين", "الدفع والإيصال"];
+  const companionsTotal = companions.length * EVENT.companionPrice;
+  const totalPrice = EVENT.price + companionsTotal;
   const set = (patch: Partial<FormData>) => setFormData((prev) => ({ ...prev, ...patch }));
 
   const canProceed = () => {
     switch (currentStep) {
       case 1:
-        return formData.fullName.trim().length >= 4 && isValidPhone(formData.whatsapp) && formData.governorate !== "";
+        return formData.fullName.trim().length >= 4 && isValidPhone(formData.whatsapp) && formData.program !== "";
       case 2:
-        return formData.status !== "" && formData.qualification !== "";
+        return companions.every((c) => c.trim().length >= 3);
       case 3:
-        return formData.program !== "" && formData.studyMode !== "";
-      case 4:
         return (
           formData.transactionNumber.trim() !== "" &&
           (formData.paymentMethod === "instapay"
@@ -114,7 +78,7 @@ export const ScholarshipForm: React.FC = () => {
     }
   };
 
-  // بنصغّر صورة الإيصال قبل الرفع (سكرين الموبايل ممكن تبقى 3MB+ وده بيبطّأ التسجيل)
+  // بنصغّر صورة الإيصال قبل الرفع (سكرين الموبايل ممكن تبقى 3MB+ وده بيبطّأ الحجز)
   const compressImage = async (file: File): Promise<File> => {
     if (!file.type.startsWith("image/") || file.type === "image/gif" || file.size < 400 * 1024) return file;
     try {
@@ -138,7 +102,7 @@ export const ScholarshipForm: React.FC = () => {
     return supabase.storage.from("payment-screenshots").getPublicUrl(path).data.publicUrl;
   };
 
-  // الرقم ده متسجل قبل كده في المنحة؟ (الدالة محدودة برقم واحد، anon مايقدرش يقرا الجدول)
+  // الرقم ده حاجز قبل كده؟ (الدالة محدودة برقم واحد، anon مايقدرش يقرا الجدول)
   const isPhoneAlreadyRegistered = async (phone: string) => {
     const { data, error } = await supabase.rpc("find_bookings_by_phone", { p_phone: phone });
     if (error) return false;
@@ -153,7 +117,7 @@ export const ScholarshipForm: React.FC = () => {
     setIsSubmitting(true);
     try {
       if (await isPhoneAlreadyRegistered(formData.whatsapp)) {
-        toast.error("رقم الموبايل ده متسجل بالفعل في المنحة. تقدر تتابع طلبك من صفحة الاستعلام.");
+        toast.error("رقم الموبايل ده حاجز بالفعل في الحفل. تقدر تتابع حجزك من صفحة الاستعلام.");
         return;
       }
 
@@ -167,29 +131,26 @@ export const ScholarshipForm: React.FC = () => {
 
       const details = [
         { type: "program", value: formData.program, label: programLabel(formData.program) },
-        { type: "study_mode", value: formData.studyMode },
-        { type: "governorate", value: formData.governorate },
-        { type: "academic_status", value: formData.status },
-        { type: "qualification", value: formData.qualification },
+        ...companions.map((name) => ({ type: "companion", name: name.trim(), value: name.trim() })),
       ];
 
       const { error: insertError } = await supabase.from("bookings").insert({
         order_number: generatedOrderNumber,
         selected_package: EVENT.selectedPackage,
         student_tickets: 1,
-        companion_tickets: 0,
+        companion_tickets: companions.length,
         companions_details: details,
         customer_name: formData.fullName.trim(),
         customer_phone: formData.whatsapp,
-        customer_national_id: `${programLabel(formData.program)} | ${formData.studyMode}`,
-        customer_year: formData.status,
+        customer_national_id: programLabel(formData.program),
+        customer_year: "خريج",
         payment_method: formData.paymentMethod,
         transaction_number: formData.transactionNumber,
         sender_phone: sender || null,
         sender_name: sender || null,
         payment_screenshot_url: screenshotUrl,
         total_price: totalPrice,
-        booking_type: "student",
+        booking_type: "graduation",
         batch: EVENT.batch,
       });
 
@@ -197,7 +158,7 @@ export const ScholarshipForm: React.FC = () => {
 
       setOrderNumber(generatedOrderNumber);
       setCurrentStep(totalSteps + 1);
-      toast.success("تم تسجيلك في المنحة بنجاح");
+      toast.success("تم حجزك في حفل التخرج بنجاح");
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err) {
       console.error("Submission error:", err);
@@ -210,6 +171,7 @@ export const ScholarshipForm: React.FC = () => {
   const handleReset = () => {
     setCurrentStep(1);
     setFormData(emptyForm);
+    setCompanions([]);
     setPaymentScreenshot(null);
     setOrderNumber(null);
   };
@@ -226,15 +188,16 @@ export const ScholarshipForm: React.FC = () => {
             </div>
 
             <h2 className="text-2xl font-bold text-foreground">{EVENT.title}</h2>
-            <p className="text-base text-muted-foreground">تم تسجيلك بنجاح، وجاري مراجعة التحويل</p>
+            <p className="text-base text-muted-foreground">تم تسجيل حجزك بنجاح، وجاري مراجعة التحويل</p>
 
             <div className="bg-muted/40 p-4 rounded-xl text-sm space-y-2.5 border border-border text-right my-4">
-              <Row label="رقم الطلب:" value={<span className="font-mono text-primary">{orderNumber}</span>} />
-              <Row label="الاسم:" value={formData.fullName} />
+              <Row label="رقم الحجز:" value={<span className="font-mono text-primary">{orderNumber}</span>} />
+              <Row label="اسم الخريج:" value={formData.fullName} />
               <Row label="رقم الواتساب:" value={<span className="font-mono" dir="ltr">{formData.whatsapp}</span>} />
-              <Row label="المنحة:" value={programLabel(formData.program)} />
-              <Row label="نظام الدراسة:" value={formData.studyMode} />
-              <Row label="المؤهل:" value={`${formData.qualification} (${formData.status})`} />
+              <Row label="البرنامج:" value={programLabel(formData.program)} />
+              {companions.map((c, i) => (
+                <Row key={i} label={`المرافق ${i + 1}:`} value={c} />
+              ))}
               <div className="flex justify-between">
                 <span className="text-muted-foreground">المبلغ المسدد:</span>
                 <span className="font-bold text-primary">{totalPrice} جنيه</span>
@@ -253,7 +216,7 @@ export const ScholarshipForm: React.FC = () => {
                 onClick={handleReset}
                 className="px-6 py-2.5 rounded-xl border border-border text-foreground font-medium text-sm hover:bg-muted transition-all"
               >
-                تسجيل شخص آخر
+                حجز لخريج آخر
               </button>
             </div>
           </div>
@@ -271,7 +234,7 @@ export const ScholarshipForm: React.FC = () => {
         <div className="relative space-y-3">
           <span className="inline-flex items-center gap-1.5 text-[11px] font-bold bg-white/15 rounded-full px-3 py-1">
             <GraduationCap className="w-3.5 h-3.5" />
-            خصم 60٪ — معتمدة من جامعة عين شمس وجامعة طنطا
+            لخريجي البرامج
           </span>
           <h1 className="text-2xl sm:text-4xl font-black leading-tight">{EVENT.title}</h1>
           <p className="text-xs sm:text-sm text-white/80 leading-relaxed">{EVENT.subtitle}</p>
@@ -280,23 +243,26 @@ export const ScholarshipForm: React.FC = () => {
 
       <div className="bg-transparent p-0 space-y-6">
         <div className="space-y-4 pb-4 border-b border-border/50">
-          <div className="flex items-baseline gap-1.5">
-            <span className="text-2xl sm:text-3xl font-black text-primary">{EVENT.price}</span>
-            <span className="text-xs sm:text-sm font-bold text-muted-foreground">EGP رسوم التسجيل</span>
+          <p className="text-sm text-muted-foreground font-medium leading-relaxed">{EVENT.description}</p>
+
+          <div className="grid grid-cols-2 gap-2.5">
+            <div className="rounded-2xl border border-border/70 bg-card p-4">
+              <span className="block text-[11px] text-muted-foreground font-semibold">تذكرة الخريج</span>
+              <span className="block mt-1">
+                <span className="text-2xl font-black text-primary">{EVENT.price}</span>
+                <span className="text-xs font-bold text-muted-foreground mr-1">ج</span>
+              </span>
+            </div>
+            <div className="rounded-2xl border border-border/70 bg-card p-4">
+              <span className="block text-[11px] text-muted-foreground font-semibold">تذكرة المرافق</span>
+              <span className="block mt-1">
+                <span className="text-2xl font-black text-primary">{EVENT.companionPrice}</span>
+                <span className="text-xs font-bold text-muted-foreground mr-1">ج / للفرد</span>
+              </span>
+            </div>
           </div>
 
-          <div className="space-y-2.5 text-xs sm:text-sm text-muted-foreground font-medium leading-relaxed">
-            {EVENT.highlights.map((h) => (
-              <div key={h} className="flex items-start gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0 mt-1.5" />
-                <p>{h}</p>
-              </div>
-            ))}
-          </div>
-
-          <CurriculumAccordion />
-
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
             <Phone className="w-3.5 h-3.5 text-primary" />
             للاستفسار واتس وفون:
             {EVENT.contactPhones.map((p) => (
@@ -311,18 +277,18 @@ export const ScholarshipForm: React.FC = () => {
           <StepIndicator currentStep={currentStep} totalSteps={totalSteps} labels={stepLabels} />
         </div>
 
-        {/* Step 1: بياناتك */}
+        {/* Step 1: بيانات الخريج */}
         {currentStep === 1 && (
           <div className="space-y-4 animate-fade-in">
             <div className="space-y-1.5">
               <label className="gform-label">
-                الاسم بالكامل <span className="text-destructive">*</span>
+                اسم الخريج بالكامل <span className="text-destructive">*</span>
               </label>
               <input
                 type="text"
                 value={formData.fullName}
                 onChange={(e) => set({ fullName: e.target.value })}
-                placeholder="اكتب اسمك رباعي زي البطاقة"
+                placeholder="الاسم رباعي زي ما هيتكتب في الشهادة"
                 className="gform-input"
               />
             </div>
@@ -333,56 +299,10 @@ export const ScholarshipForm: React.FC = () => {
 
             <hr className="border-border/40 my-1" />
 
-            <div className="space-y-1.5">
-              <label className="gform-label">
-                المحافظة <span className="text-destructive">*</span>
-              </label>
-              <select
-                value={formData.governorate}
-                onChange={(e) => set({ governorate: e.target.value })}
-                className={`gform-input cursor-pointer ${formData.governorate ? "" : "text-muted-foreground/60"}`}
-              >
-                <option value="" disabled>
-                  اختار محافظتك
-                </option>
-                {EVENT.governorates.map((g) => (
-                  <option key={g} value={g} className="text-foreground">
-                    {g}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-        )}
-
-        {/* Step 2: المؤهل */}
-        {currentStep === 2 && (
-          <div className="space-y-5 animate-fade-in">
-            <div className="space-y-2">
-              <label className="gform-label">
-                انت طالب ولا خريج؟ <span className="text-destructive">*</span>
-              </label>
-              <ChoiceChips options={EVENT.statuses} value={formData.status} onChange={(v) => set({ status: v })} />
-            </div>
-
-            <div className="space-y-2">
-              <label className="gform-label">
-                الكلية / المؤهل <span className="text-destructive">*</span>
-              </label>
-              <ChoiceChips
-                options={EVENT.qualifications}
-                value={formData.qualification}
-                onChange={(v) => set({ qualification: v })}
-              />
-            </div>
-          </div>
-        )}
-
-        {/* Step 3: المنحة */}
-        {currentStep === 3 && (
-          <div className="space-y-5 animate-fade-in">
             <div className="space-y-2.5">
-              <h3 className="text-base font-bold text-foreground">اختار المنحة</h3>
+              <label className="gform-label">
+                البرنامج اللي اتخرجت منه <span className="text-destructive">*</span>
+              </label>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 {EVENT.programs.map((p) => {
                   const active = formData.program === p.id;
@@ -414,18 +334,88 @@ export const ScholarshipForm: React.FC = () => {
                 })}
               </div>
             </div>
+          </div>
+        )}
 
-            <div className="space-y-2">
-              <label className="gform-label">
-                نظام الدراسة <span className="text-destructive">*</span>
-              </label>
-              <ChoiceChips options={EVENT.studyModes} value={formData.studyMode} onChange={(v) => set({ studyMode: v })} />
+        {/* Step 2: المرافقين */}
+        {currentStep === 2 && (
+          <div className="space-y-5 animate-fade-in">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="text-base font-bold text-foreground">مين جاي معاك الحفل؟</h3>
+                <p className="text-xs text-muted-foreground mt-1">
+                  اختياري — كل مرافق بـ {EVENT.companionPrice} ج، ولحد {EVENT.maxCompanions} مرافقين.
+                </p>
+              </div>
+              <span className="shrink-0 text-[11px] font-bold text-primary bg-primary/10 rounded-full px-2.5 py-1 font-mono">
+                {companions.length}/{EVENT.maxCompanions}
+              </span>
+            </div>
+
+            {companions.map((c, i) => (
+              <div key={i} className="flex items-end gap-3 rounded-2xl border border-border/70 bg-card p-4 animate-fade-in">
+                <span className="w-7 h-7 rounded-full bg-primary/10 text-primary text-xs font-bold flex items-center justify-center shrink-0 mb-2">
+                  {i + 1}
+                </span>
+                <div className="flex-1 space-y-1.5">
+                  <label className="gform-label">
+                    اسم المرافق <span className="text-destructive">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={c}
+                    onChange={(e) => setCompanions((prev) => prev.map((x, k) => (k === i ? e.target.value : x)))}
+                    placeholder="الاسم بالكامل"
+                    className="gform-input"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setCompanions((prev) => prev.filter((_, k) => k !== i))}
+                  aria-label="حذف المرافق"
+                  className="w-8 h-8 mb-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 flex items-center justify-center transition-colors shrink-0"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+            ))}
+
+            {companions.length < EVENT.maxCompanions && (
+              <button
+                type="button"
+                onClick={() => setCompanions((prev) => [...prev, ""])}
+                className="w-full py-3 rounded-xl border border-dashed border-primary/40 bg-primary/[0.03] text-primary font-bold text-sm hover:bg-primary/10 hover:border-primary/60 transition-all flex items-center justify-center gap-2"
+              >
+                <UserPlus className="w-4 h-4" />
+                إضافة مرافق (+{EVENT.companionPrice} ج)
+              </button>
+            )}
+
+            <div className="rounded-2xl bg-muted/40 border border-border/60 px-4 py-3.5 space-y-1.5 text-sm">
+              <div className="flex justify-between text-muted-foreground">
+                <span>تذكرة الخريج</span>
+                <span className="font-semibold text-foreground">{EVENT.price} ج</span>
+              </div>
+              {companions.length > 0 && (
+                <div className="flex justify-between text-muted-foreground">
+                  <span>
+                    المرافقين ({companions.length} × {EVENT.companionPrice})
+                  </span>
+                  <span className="font-semibold text-foreground">{companionsTotal} ج</span>
+                </div>
+              )}
+              <div className="flex justify-between items-center pt-1.5 border-t border-border/60">
+                <span className="font-bold text-foreground">المطلوب تحويله</span>
+                <span className="text-xl font-black text-primary">
+                  {totalPrice} <span className="text-xs font-bold">جنيه</span>
+                </span>
+              </div>
             </div>
           </div>
         )}
 
-        {/* Step 4: الدفع */}
-        {currentStep === 4 && (
+        {/* Step 3: الدفع */}
+        {currentStep === 3 && (
           <div className="animate-fade-in">
             <PaymentUpload
               companions={[]}
@@ -445,7 +435,7 @@ export const ScholarshipForm: React.FC = () => {
                   senderName: details.senderName,
                 })
               }
-              companionsCount={0}
+              companionsCount={companions.length}
               totalOverride={totalPrice}
               accounts={EVENT.paymentAccounts}
             />
@@ -476,48 +466,11 @@ export const ScholarshipForm: React.FC = () => {
               </>
             ) : (
               <>
-                {currentStep === totalSteps ? "تأكيد التسجيل" : "الخطوة التالية"}
+                {currentStep === totalSteps ? "تأكيد الحجز" : "الخطوة التالية"}
                 <ArrowLeft className="w-4 h-4" />
               </>
             )}
           </button>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-// محتوى الدراسة -- مقفول افتراضياً وبيتفتح بضغطة
-const CurriculumAccordion = () => {
-  const [open, setOpen] = useState(false);
-  return (
-    <div className="rounded-2xl border border-border/70 bg-card overflow-hidden">
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        aria-expanded={open}
-        className="w-full flex items-center justify-between gap-3 p-4 text-right hover:bg-muted/30 transition-colors"
-      >
-        <span className="flex items-center gap-3">
-          <span className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-            <BookOpen className="w-5 h-5" />
-          </span>
-          <span className="block text-sm font-bold text-foreground">محتوى الدراسة</span>
-        </span>
-        <ChevronDown
-          className={`w-5 h-5 text-muted-foreground shrink-0 transition-transform duration-300 ${open ? "rotate-180" : ""}`}
-        />
-      </button>
-
-      <div className={`grid transition-[grid-template-rows] duration-300 ease-out ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
-        <div className="overflow-hidden">
-          <div className="flex flex-wrap gap-2 px-4 pb-4 pt-1">
-            {EVENT.curriculum.map((c) => (
-              <span key={c} className="text-xs font-semibold text-foreground/80 bg-primary/[0.06] border border-primary/15 rounded-lg px-2.5 py-1.5">
-                {c}
-              </span>
-            ))}
-          </div>
         </div>
       </div>
     </div>
@@ -556,4 +509,4 @@ const PhoneInput = ({ label, value, onChange }: { label: string; value: string; 
   );
 };
 
-export default ScholarshipForm;
+export default GraduationTicketForm;

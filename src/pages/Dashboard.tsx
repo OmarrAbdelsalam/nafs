@@ -548,12 +548,12 @@ const Dashboard = () => {
     const matchesStatus =
       statusFilter === "all" || booking.status === statusFilter;
 
-    // في المنحة: فلتر "القسم" = المنحة المختارة، وفلتر "الفرقة" = نظام الدراسة
+    // في الحفل: فلتر "القسم" = البرنامج اللي الخريج اتخرج منه
     const matchesDepartment = departmentFilter === "all" ||
       (booking.companions_details?.some((d: any) => (d.type === "program" || d.type === "department") && d.value === departmentFilter) ?? false);
 
     const matchesYear = yearFilter === "all" ||
-      (booking.companions_details?.some((d: any) => d.type === "study_mode" && String(d.value) === yearFilter) ?? false);
+      (booking.companions_details?.some((d: any) => d.type === "year" && String(d.value) === yearFilter) ?? false);
 
     const matchesTrophy = trophyFilter === "all" || 
       (booking.companions_details?.some((d: any) => d.type === "trophy_type" && d.value?.includes(trophyFilter)) ?? false);
@@ -776,29 +776,31 @@ const Dashboard = () => {
   const exportTripCSV = () => {
     const headers = [
       "م",
-      "رقم الطلب",
+      "رقم الحجز",
       "الاسم",
+      "النوع",
+      "تبع مين",
       "رقم الموبايل",
-      "المحافظة",
-      "طالب / خريج",
-      "المؤهل",
-      "المنحة",
-      "نظام الدراسة",
+      "البرنامج",
+      "عدد الأفراد في الحجز",
       "المبلغ (ج.م)",
       "وسيلة الدفع",
       "رقم المعاملة",
       "المحول منه",
       "حالة الطلب",
-      "تاريخ ووقت التسجيل",
+      "تاريخ ووقت الحجز",
     ];
     const esc = (v: string) => `"${String(v ?? "").replace(/"/g, '""')}"`;
     const sortedBookings = [...filteredBookings].sort(
       (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
     );
 
-    const rows = sortedBookings.map((b, i) => {
+    let n = 0;
+    const rows: (string | number)[][] = [];
+    sortedBookings.forEach((b) => {
       const details = Array.isArray(b.companions_details) ? b.companions_details : [];
-      const get = (t: string) => details.find((d: any) => d.type === t)?.value || "-";
+      const program = programLabel(details.find((d: any) => d.type === "program")?.value);
+      const companions = details.filter((d: any) => d.type === "companion");
       const orderStatus = b.status === "approved" ? "موافق" : b.status === "rejected" ? "مرفوض" : "قيد الانتظار";
       const createdAtFormatted = new Date(b.created_at).toLocaleString("ar-EG", {
         timeZone: "Africa/Cairo",
@@ -809,25 +811,30 @@ const Dashboard = () => {
         minute: "2-digit",
         hour12: true,
       });
-      return [
-        i + 1, esc(b.order_number), esc(b.customer_name), `"\t${b.customer_phone || ""}"`,
-        esc(get("governorate")), esc(get("academic_status")), esc(get("qualification")),
-        esc(programLabel(get("program"))), esc(get("study_mode")), b.total_price,
+      rows.push([
+        ++n, esc(b.order_number), esc(b.customer_name), esc("خريج"), esc("-"), `"\t${b.customer_phone || ""}"`,
+        esc(program), 1 + companions.length, b.total_price,
         esc(paymentMethodLabels[b.payment_method] || b.payment_method),
         `"\t${b.transaction_number || ""}"`,
         esc(b.sender_name || b.sender_phone || "-"),
         esc(orderStatus),
         esc(createdAtFormatted),
-      ];
+      ]);
+      companions.forEach((c: any) => {
+        rows.push([
+          ++n, esc(b.order_number), esc(c.name || c.value), esc("مرافق"), esc(b.customer_name), "",
+          esc(program), "", "", "", "", "", esc(orderStatus), "",
+        ]);
+      });
     });
 
     const csvContent = [headers.join(","), ...rows.map((r) => r.join(","))].join("\r\n");
     const blob = new Blob(["\ufeff" + csvContent], { type: "text/csv;charset=utf-8;" });
     const link = document.createElement("a");
     link.href = URL.createObjectURL(blob);
-    link.download = `nafs_scholarship_${new Date().toISOString().split("T")[0]}.csv`;
+    link.download = `nafs_graduation_${new Date().toISOString().split("T")[0]}.csv`;
     link.click();
-    toast.success("تم تصدير شيت المتقدمين بنجاح");
+    toast.success("تم تصدير شيت الحفل (كل فرد في سطر) بنجاح");
   };
 
   const exportEventCSV = () => {
@@ -970,17 +977,16 @@ const Dashboard = () => {
         {isTrip && (
           <>
             {get("program") && <span className={badge("info")}>{programLabel(get("program"))}</span>}
-            {get("study_mode") && (
-              <div>
-                <span className="text-[#8a8a8a]">نظام الدراسة:</span> {get("study_mode")}
+            <div>
+              <span className={badge("neutral")}>
+                خريج{tripCompanions.length > 0 ? ` + ${tripCompanions.length} مرافق` : ""}
+              </span>
+            </div>
+            {tripCompanions.map((c: any, i: number) => (
+              <div key={i} className="leading-tight">
+                <span className="text-[#8a8a8a]">مرافق {i + 1}:</span> {c.name || c.value}
               </div>
-            )}
-            {get("qualification") && (
-              <div>
-                <span className="text-[#8a8a8a]">المؤهل:</span> {get("qualification")}
-                {get("academic_status") ? ` (${get("academic_status")})` : ""}
-              </div>
-            )}
+            ))}
           </>
         )}
         {addons && <span className={badge("magic")}>+ {addons}</span>}
@@ -1114,7 +1120,7 @@ const Dashboard = () => {
   const stats = [
     { label: "إجمالي الطلبات", value: filteredBookings.length.toLocaleString(), icon: Package },
     { label: "قيد المراجعة", value: pendingCount.toLocaleString(), icon: Clock, tone: pendingCount > 0 ? "text-[#b28400]" : "" },
-    { label: isTripBatch ? "إجمالي المتقدمين" : "إجمالي التذاكر", value: totalTickets.toLocaleString(), icon: Users },
+    { label: isTripBatch ? "إجمالي الأفراد" : "إجمالي التذاكر", value: totalTickets.toLocaleString(), icon: Users },
     { label: "الإيرادات", value: `${totalRevenue.toLocaleString()} ج.م`, icon: CreditCard },
   ];
 
@@ -1171,7 +1177,7 @@ const Dashboard = () => {
         {/* Page header */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
           <div className="space-y-2.5">
-            <h1 className="text-xl sm:text-2xl font-bold">طلبات التسجيل</h1>
+            <h1 className="text-xl sm:text-2xl font-bold">الحجوزات</h1>
             <p className="text-[13px] text-[#616161] -mt-1.5">{EVENT.title}</p>
             {batchTabs.length > 1 && (
             <div className="inline-flex p-0.5 rounded-lg bg-[#e3e3e3] gap-0.5 max-w-full overflow-x-auto">
@@ -1447,20 +1453,11 @@ const Dashboard = () => {
               </SelectContent>
             </Select>
             <Select value={departmentFilter} onValueChange={setDepartmentFilter}>
-              <SelectTrigger className={`${selectCls} w-[210px]`}><SelectValue placeholder="المنحة" /></SelectTrigger>
+              <SelectTrigger className={`${selectCls} w-[210px]`}><SelectValue placeholder="البرنامج" /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">كل المنح</SelectItem>
+                <SelectItem value="all">كل البرامج</SelectItem>
                 {EVENT.programs.map((p) => (
                   <SelectItem key={p.id} value={p.id}>{programLabel(p.id)}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Select value={yearFilter} onValueChange={setYearFilter}>
-              <SelectTrigger className={`${selectCls} w-[130px]`}><SelectValue placeholder="نظام الدراسة" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">كل الأنظمة</SelectItem>
-                {EVENT.studyModes.map((m) => (
-                  <SelectItem key={m} value={m}>{m}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
