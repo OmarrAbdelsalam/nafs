@@ -7,7 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Link, useSearchParams } from "react-router-dom";
 import { StudentMediaSection } from "@/components/StudentMediaSection";
-import { EVENT, LFD_EVENT, yearLabel } from "@/config/event";
+import { EVENT, LFD_EVENT, programLabel } from "@/config/event";
 
 // أرقام الموبايل المحمية بكلمة مرور خاصة
 const PROTECTED_PHONE_PASSWORDS: Record<string, string> = {
@@ -379,8 +379,8 @@ export const MyBooking: React.FC = () => {
                 const driveLink = details.find((d: any) => d.type === "drive_link")?.value;
                 const studentPhoto = details.find((d: any) => d.type === "student_photo")?.value;
                 const addons = details.find((d: any) => d.type === "addons")?.value;
-                const tripYear = details.find((d: any) => d.type === "year")?.value;
-                const mealPlan = details.find((d: any) => d.type === "meal_plan")?.value;
+                const program = details.find((d: any) => d.type === "program")?.value;
+                const studyMode = details.find((d: any) => d.type === "study_mode")?.value;
                 const tripCompanions = details.filter((d: any) => d.type === "companion");
 
                 return (
@@ -532,31 +532,17 @@ export const MyBooking: React.FC = () => {
                             </div>
                             )}
 
-                            {isTrip && tripYear && (
-                              <div className="flex items-center justify-between px-4 py-3">
-                                <span className="text-slate-500 font-medium text-xs sm:text-sm">الفرقة</span>
-                                <span className="font-bold text-slate-800 text-xs sm:text-sm">{yearLabel(tripYear)}</span>
+                            {isTrip && program && (
+                              <div className="flex items-center justify-between gap-3 px-4 py-3">
+                                <span className="text-slate-500 font-medium text-xs sm:text-sm shrink-0">المنحة</span>
+                                <span className="font-bold text-slate-800 text-xs sm:text-sm text-left">{programLabel(program)}</span>
                               </div>
                             )}
 
-                            {isTrip && mealPlan && (
+                            {isTrip && studyMode && (
                               <div className="flex items-center justify-between px-4 py-3">
-                                <span className="text-slate-500 font-medium text-xs sm:text-sm">الباقة</span>
-                                <span className="font-bold text-slate-800 text-xs sm:text-sm">{mealPlan}</span>
-                              </div>
-                            )}
-
-                            {isTrip && (
-                              <div className="flex items-start justify-between gap-3 px-4 py-3">
-                                <span className="text-slate-500 font-medium text-xs sm:text-sm shrink-0">المقاعد والمرافقين</span>
-                                <span className="font-bold text-slate-800 text-xs sm:text-sm text-left">
-                                  {1 + tripCompanions.length} {tripCompanions.length === 0 ? "مقعد (أنت بس)" : "مقاعد"}
-                                  {tripCompanions.map((c: any, i: number) => (
-                                    <span key={i} className="block text-slate-500 font-medium text-[11px] sm:text-xs mt-0.5">
-                                      {c.name || c.value} <span className="font-mono" dir="ltr">{c.phone}</span>
-                                    </span>
-                                  ))}
-                                </span>
+                                <span className="text-slate-500 font-medium text-xs sm:text-sm">نظام الدراسة</span>
+                                <span className="font-bold text-slate-800 text-xs sm:text-sm">{studyMode}</span>
                               </div>
                             )}
 

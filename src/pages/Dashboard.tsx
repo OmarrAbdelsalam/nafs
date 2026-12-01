@@ -9,7 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { toast } from "sonner";
-import { EVENT, LFD_EVENT, GRADUATION_BATCH, yearLabel } from "@/config/event";
+import { EVENT, LFD_EVENT, GRADUATION_BATCH, programLabel } from "@/config/event";
 
 
 // ستايل اللوحة -- قريب من Shopify admin بألوان الموقع
@@ -103,11 +103,7 @@ const Dashboard = () => {
   const isGradBatch = currentBatch === GRADUATION_BATCH;
   const isTripBatch = currentBatch === EVENT.batch;
   // التابات اللي فوق في اللوحة -- الرحلة الأول وبعدها الإيفنتات القديمة
-  const batchTabs = [
-    { batch: EVENT.batch, label: EVENT.title },
-    { batch: LFD_EVENT.batch, label: LFD_EVENT.title },
-    { batch: GRADUATION_BATCH, label: "حفلة التخرج 2026" },
-  ];
+  const batchTabs = [{ batch: EVENT.batch, label: EVENT.title }];
   const currentBatchLabel = batchTabs.find((t) => t.batch === currentBatch)?.label ?? "";
 
   const switchBatch = (batch: number) => {
@@ -552,11 +548,12 @@ const Dashboard = () => {
     const matchesStatus =
       statusFilter === "all" || booking.status === statusFilter;
 
-    const matchesDepartment = departmentFilter === "all" || 
-      (booking.companions_details?.some((d: any) => d.type === "department" && d.value === departmentFilter) ?? false);
+    // في المنحة: فلتر "القسم" = المنحة المختارة، وفلتر "الفرقة" = نظام الدراسة
+    const matchesDepartment = departmentFilter === "all" ||
+      (booking.companions_details?.some((d: any) => (d.type === "program" || d.type === "department") && d.value === departmentFilter) ?? false);
 
     const matchesYear = yearFilter === "all" ||
-      (booking.companions_details?.some((d: any) => d.type === "year" && String(d.value) === yearFilter) ?? false);
+      (booking.companions_details?.some((d: any) => d.type === "study_mode" && String(d.value) === yearFilter) ?? false);
 
     const matchesTrophy = trophyFilter === "all" || 
       (booking.companions_details?.some((d: any) => d.type === "trophy_type" && d.value?.includes(trophyFilter)) ?? false);
@@ -779,35 +776,29 @@ const Dashboard = () => {
   const exportTripCSV = () => {
     const headers = [
       "م",
-      "رقم الحجز",
+      "رقم الطلب",
       "الاسم",
       "رقم الموبايل",
-      "النوع",
-      "تبع مين",
-      "الفرقة",
-      "القسم",
-      "الباقة",
-      "عدد المقاعد في الحجز",
+      "المحافظة",
+      "طالب / خريج",
+      "المؤهل",
+      "المنحة",
+      "نظام الدراسة",
       "المبلغ (ج.م)",
       "وسيلة الدفع",
       "رقم المعاملة",
       "المحول منه",
       "حالة الطلب",
-      "تاريخ ووقت الحجز",
+      "تاريخ ووقت التسجيل",
     ];
     const esc = (v: string) => `"${String(v ?? "").replace(/"/g, '""')}"`;
     const sortedBookings = [...filteredBookings].sort(
       (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
     );
 
-    let n = 0;
-    const rows: (string | number)[][] = [];
-    sortedBookings.forEach((b) => {
+    const rows = sortedBookings.map((b, i) => {
       const details = Array.isArray(b.companions_details) ? b.companions_details : [];
-      const department = details.find((d: any) => d.type === "department")?.value || "-";
-      const year = yearLabel(details.find((d: any) => d.type === "year")?.value || b.customer_year);
-      const companions = details.filter((d: any) => d.type === "companion");
-      const mealPlan = details.find((d: any) => d.type === "meal_plan")?.value || "فطار بس";
+      const get = (t: string) => details.find((d: any) => d.type === t)?.value || "-";
       const orderStatus = b.status === "approved" ? "موافق" : b.status === "rejected" ? "مرفوض" : "قيد الانتظار";
       const createdAtFormatted = new Date(b.created_at).toLocaleString("ar-EG", {
         timeZone: "Africa/Cairo",
@@ -818,30 +809,25 @@ const Dashboard = () => {
         minute: "2-digit",
         hour12: true,
       });
-      rows.push([
-        ++n, esc(b.order_number), esc(b.customer_name), `"\t${b.customer_phone || ""}"`, esc("طالب"), esc("-"),
-        esc(year), esc(department), esc(mealPlan), 1 + companions.length, b.total_price,
+      return [
+        i + 1, esc(b.order_number), esc(b.customer_name), `"\t${b.customer_phone || ""}"`,
+        esc(get("governorate")), esc(get("academic_status")), esc(get("qualification")),
+        esc(programLabel(get("program"))), esc(get("study_mode")), b.total_price,
         esc(paymentMethodLabels[b.payment_method] || b.payment_method),
         `"\t${b.transaction_number || ""}"`,
         esc(b.sender_name || b.sender_phone || "-"),
         esc(orderStatus),
         esc(createdAtFormatted),
-      ]);
-      companions.forEach((c: any) => {
-        rows.push([
-          ++n, esc(b.order_number), esc(c.name || c.value), `"\t${c.phone || ""}"`, esc("مرافق"), esc(b.customer_name),
-          esc("-"), esc("-"), esc(mealPlan), "", "", "", "", "", esc(orderStatus), "",
-        ]);
-      });
+      ];
     });
 
     const csvContent = [headers.join(","), ...rows.map((r) => r.join(","))].join("\r\n");
     const blob = new Blob(["\ufeff" + csvContent], { type: "text/csv;charset=utf-8;" });
     const link = document.createElement("a");
     link.href = URL.createObjectURL(blob);
-    link.download = `fayoum_trip_${new Date().toISOString().split("T")[0]}.csv`;
+    link.download = `nafs_scholarship_${new Date().toISOString().split("T")[0]}.csv`;
     link.click();
-    toast.success("تم تصدير شيت الرحلة (كل مقعد في سطر) بنجاح");
+    toast.success("تم تصدير شيت المتقدمين بنجاح");
   };
 
   const exportEventCSV = () => {
@@ -983,18 +969,18 @@ const Dashboard = () => {
         )}
         {isTrip && (
           <>
-            {get("meal_plan") && (
-              <span className={`${badge(get("meal_plan") === "فطار وغدا" ? "success" : "neutral")} ml-1`}>{get("meal_plan")}</span>
-            )}
-            <span className={badge("info")}>
-              {1 + tripCompanions.length} {tripCompanions.length === 0 ? "مقعد" : "مقاعد"}
-            </span>
-            {tripCompanions.map((c: any, i: number) => (
-              <div key={i} className="leading-tight">
-                <span className="text-[#8a8a8a]">مرافق {i + 1}:</span> {c.name || c.value}{" "}
-                <span className="font-mono text-[11px] text-[#8a8a8a]" dir="ltr">{c.phone}</span>
+            {get("program") && <span className={badge("info")}>{programLabel(get("program"))}</span>}
+            {get("study_mode") && (
+              <div>
+                <span className="text-[#8a8a8a]">نظام الدراسة:</span> {get("study_mode")}
               </div>
-            ))}
+            )}
+            {get("qualification") && (
+              <div>
+                <span className="text-[#8a8a8a]">المؤهل:</span> {get("qualification")}
+                {get("academic_status") ? ` (${get("academic_status")})` : ""}
+              </div>
+            )}
           </>
         )}
         {addons && <span className={badge("magic")}>+ {addons}</span>}
@@ -1128,7 +1114,7 @@ const Dashboard = () => {
   const stats = [
     { label: "إجمالي الطلبات", value: filteredBookings.length.toLocaleString(), icon: Package },
     { label: "قيد المراجعة", value: pendingCount.toLocaleString(), icon: Clock, tone: pendingCount > 0 ? "text-[#b28400]" : "" },
-    { label: isTripBatch ? "إجمالي المقاعد" : "إجمالي التذاكر", value: totalTickets.toLocaleString(), icon: Users },
+    { label: isTripBatch ? "إجمالي المتقدمين" : "إجمالي التذاكر", value: totalTickets.toLocaleString(), icon: Users },
     { label: "الإيرادات", value: `${totalRevenue.toLocaleString()} ج.م`, icon: CreditCard },
   ];
 
@@ -1185,7 +1171,9 @@ const Dashboard = () => {
         {/* Page header */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
           <div className="space-y-2.5">
-            <h1 className="text-xl sm:text-2xl font-bold">الحجوزات</h1>
+            <h1 className="text-xl sm:text-2xl font-bold">طلبات التسجيل</h1>
+            <p className="text-[13px] text-[#616161] -mt-1.5">{EVENT.title}</p>
+            {batchTabs.length > 1 && (
             <div className="inline-flex p-0.5 rounded-lg bg-[#e3e3e3] gap-0.5 max-w-full overflow-x-auto">
               {batchTabs.map(({ batch, label }) => (
                 <button
@@ -1200,6 +1188,7 @@ const Dashboard = () => {
                 </button>
               ))}
             </div>
+            )}
           </div>
           <div className="flex items-center gap-2">
             <button type="button" className={btn} onClick={toggleWaitingList}>
@@ -1458,25 +1447,23 @@ const Dashboard = () => {
               </SelectContent>
             </Select>
             <Select value={departmentFilter} onValueChange={setDepartmentFilter}>
-              <SelectTrigger className={`${selectCls} w-[115px]`}><SelectValue placeholder="القسم" /></SelectTrigger>
+              <SelectTrigger className={`${selectCls} w-[210px]`}><SelectValue placeholder="المنحة" /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">كل الأقسام</SelectItem>
-                {(isTripBatch ? EVENT.allDepartments : ["CS", "IT", "IS"]).map((d) => (
-                  <SelectItem key={d} value={d}>{d}</SelectItem>
+                <SelectItem value="all">كل المنح</SelectItem>
+                {EVENT.programs.map((p) => (
+                  <SelectItem key={p.id} value={p.id}>{programLabel(p.id)}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
-            {isTripBatch && (
-              <Select value={yearFilter} onValueChange={setYearFilter}>
-                <SelectTrigger className={`${selectCls} w-[130px]`}><SelectValue placeholder="الفرقة" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">كل الفرق</SelectItem>
-                  {EVENT.years.map((y) => (
-                    <SelectItem key={y.value} value={String(y.value)}>{y.label}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
+            <Select value={yearFilter} onValueChange={setYearFilter}>
+              <SelectTrigger className={`${selectCls} w-[130px]`}><SelectValue placeholder="نظام الدراسة" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">كل الأنظمة</SelectItem>
+                {EVENT.studyModes.map((m) => (
+                  <SelectItem key={m} value={m}>{m}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
             {isGradBatch && (
               <>
                 <Select value={trophyFilter} onValueChange={setTrophyFilter}>
@@ -1564,7 +1551,7 @@ const Dashboard = () => {
                 <tbody className="divide-y divide-[#ebebeb]">
                   {filteredBookings.map((booking) => {
                     const details = Array.isArray(booking.companions_details) ? (booking.companions_details as any[]) : [];
-                    const tripYear = details.find((d: any) => d.type === "year")?.value;
+                    const governorate = details.find((d: any) => d.type === "governorate")?.value;
                     const department = details.find((d: any) => d.type === "department")?.value;
                     const txDupes = getDuplicateCount(booking, "transaction");
                     const senderDupes = getDuplicateCount(booking, "sender");
@@ -1580,9 +1567,9 @@ const Dashboard = () => {
                         <td className={td}>
                           <div className="font-semibold">{booking.customer_name}</div>
                           <div className="text-[12px] text-[#616161] font-mono" dir="ltr" style={{ textAlign: "right" }}>{booking.customer_phone}</div>
-                          {(tripYear || department) && (
+                          {(governorate || department) && (
                             <div className="flex flex-wrap gap-1 mt-1">
-                              {tripYear && <span className={badge("neutral")}>{yearLabel(tripYear)}</span>}
+                              {governorate && <span className={badge("neutral")}>{governorate}</span>}
                               {department && <span className={badge("neutral")}>{department}</span>}
                             </div>
                           )}

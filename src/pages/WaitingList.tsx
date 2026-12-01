@@ -63,7 +63,7 @@ const WaitingList = () => {
             </div>
             <h2 className="text-2xl font-black text-gray-900 mb-3 tracking-tight">تم تسجيلك بنجاح!</h2>
             <p className="text-gray-500 mb-8 leading-relaxed text-sm sm:text-base">
-              تم إضافتك لقائمة الانتظار بنجاح، هنتواصل معاك فور إتاحة مقاعد أو تذاكر إضافية لـ {EVENT.title}.
+              تم إضافتك لقائمة الانتظار بنجاح، هنتواصل معاك فور إتاحة أماكن إضافية في {EVENT.title}.
             </p>
             <Button 
               variant="outline" 
@@ -95,7 +95,7 @@ const WaitingList = () => {
             اكتمل عدد الحجز الحالي!
           </h1>
           <p className="text-gray-500 text-sm sm:text-base px-4">
-            سجل بياناتك الآن في قائمة الانتظار، وهنتواصل معاك فور إتاحة مقاعد إضافية لـ {EVENT.title}.
+            سجل بياناتك الآن في قائمة الانتظار، وهنتواصل معاك فور إتاحة أماكن إضافية في {EVENT.title}.
           </p>
         </div>
 
@@ -158,7 +158,7 @@ const WaitingList = () => {
         </div>
 
         <p className="text-center text-xs text-gray-400 mt-6 font-medium tracking-wide uppercase">
-          FCI Tanta • {EVENT.title}
+          {EVENT.subtitle}
         </p>
       </div>
     </div>
