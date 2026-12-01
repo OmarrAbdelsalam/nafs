@@ -9,7 +9,6 @@ export const EVENT = {
   price: 900,
   // تذكرة كل مرافق
   companionPrice: 130,
-  maxCompanions: 5,
   // البرنامج اللي الخريج خلّصه -- بيختار واحد
   programs: [
     { id: "sped_tanta", label: "منحة التربية الخاصة", provider: "جامعة طنطا" },

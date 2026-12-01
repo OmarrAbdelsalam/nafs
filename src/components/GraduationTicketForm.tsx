@@ -344,11 +344,11 @@ export const GraduationTicketForm: React.FC = () => {
               <div>
                 <h3 className="text-base font-bold text-foreground">مين جاي معاك الحفل؟</h3>
                 <p className="text-xs text-muted-foreground mt-1">
-                  اختياري — كل مرافق بـ {EVENT.companionPrice} ج، ولحد {EVENT.maxCompanions} مرافقين.
+                  اختياري — كل مرافق بـ {EVENT.companionPrice} ج، وتقدر تضيف أي عدد.
                 </p>
               </div>
               <span className="shrink-0 text-[11px] font-bold text-primary bg-primary/10 rounded-full px-2.5 py-1 font-mono">
-                {companions.length}/{EVENT.maxCompanions}
+                {companions.length} مرافق
               </span>
             </div>
 
@@ -380,16 +380,14 @@ export const GraduationTicketForm: React.FC = () => {
               </div>
             ))}
 
-            {companions.length < EVENT.maxCompanions && (
-              <button
-                type="button"
-                onClick={() => setCompanions((prev) => [...prev, ""])}
-                className="w-full py-3 rounded-xl border border-dashed border-primary/40 bg-primary/[0.03] text-primary font-bold text-sm hover:bg-primary/10 hover:border-primary/60 transition-all flex items-center justify-center gap-2"
-              >
-                <UserPlus className="w-4 h-4" />
-                إضافة مرافق (+{EVENT.companionPrice} ج)
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => setCompanions((prev) => [...prev, ""])}
+              className="w-full py-3 rounded-xl border border-dashed border-primary/40 bg-primary/[0.03] text-primary font-bold text-sm hover:bg-primary/10 hover:border-primary/60 transition-all flex items-center justify-center gap-2"
+            >
+              <UserPlus className="w-4 h-4" />
+              إضافة مرافق (+{EVENT.companionPrice} ج)
+            </button>
 
             <div className="rounded-2xl bg-muted/40 border border-border/60 px-4 py-3.5 space-y-1.5 text-sm">
               <div className="flex justify-between text-muted-foreground">
