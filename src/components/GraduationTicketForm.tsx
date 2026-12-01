@@ -227,18 +227,23 @@ export const GraduationTicketForm: React.FC = () => {
 
   return (
     <div className="max-w-2xl mx-auto text-right space-y-4 sm:space-y-6" dir="rtl">
-      {/* الهيدر */}
-      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-br from-primary via-primary to-[#3d0716] text-white p-6 sm:p-8 shadow-sm">
-        <div className="absolute -top-20 -left-20 w-56 h-56 rounded-full bg-white/[0.06] blur-3xl" />
-        <div className="absolute -bottom-20 -right-10 w-56 h-56 rounded-full bg-accent/20 blur-2xl" />
-        <div className="relative space-y-3">
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-bold bg-white/15 rounded-full px-3 py-1">
-            <GraduationCap className="w-3.5 h-3.5" />
-            لخريجي البرامج
-          </span>
-          <h1 className="text-2xl sm:text-4xl font-black leading-tight">{EVENT.title}</h1>
-          <p className="text-xs sm:text-sm text-white/80 leading-relaxed">{EVENT.subtitle}</p>
-        </div>
+      {/* صورة الحفل */}
+      <div className="relative h-52 sm:h-80 w-full overflow-hidden rounded-2xl sm:rounded-3xl border border-border/70 shadow-xs bg-muted">
+        <img
+          src="/graduation-hero.webp"
+          alt="خريجو مركز نفسية في حفل التخرج"
+          className="w-full h-full object-cover object-[center_45%]"
+        />
+      </div>
+
+      {/* العنوان */}
+      <div className="space-y-2">
+        <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-primary bg-primary/10 rounded-full px-3 py-1">
+          <GraduationCap className="w-3.5 h-3.5" />
+          لخريجي البرامج
+        </span>
+        <h1 className="text-2xl sm:text-4xl font-black leading-tight text-foreground">{EVENT.title}</h1>
+        <p className="text-xs sm:text-sm text-muted-foreground font-medium leading-relaxed">{EVENT.subtitle}</p>
       </div>
 
       <div className="bg-transparent p-0 space-y-6">
