@@ -19,6 +19,7 @@ export const EVENT = {
   // الشعارات اللي فوق الصفحة (بالترتيب من اليمين للشمال)
   logos: [
     { src: "/logos/tanta.png", alt: "جامعة طنطا" },
+    { src: "/logos/pcsr.png", alt: "مركز نفسية للتخاطب والتأهيل النفسي" },
     { src: "/logos/ain-shams.png", alt: "جامعة عين شمس" },
   ],
   contactPhones: ["01002894329", "01013678592"],
