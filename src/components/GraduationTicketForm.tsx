@@ -461,6 +461,12 @@ export const GraduationTicketForm: React.FC = () => {
           </button>
         </div>
       </div>
+
+      {/* المنظّم */}
+      <footer className="pt-8 pb-2 flex flex-col items-center gap-2 border-t border-border/40">
+        <span className="text-[11px] text-muted-foreground font-medium">تنظيم</span>
+        <img src="/evora-logo.png" alt="Evora Events" className="h-10 sm:h-12 w-auto object-contain" />
+      </footer>
     </div>
   );
 };
