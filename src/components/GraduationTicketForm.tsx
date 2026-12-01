@@ -463,9 +463,26 @@ export const GraduationTicketForm: React.FC = () => {
       </div>
 
       {/* المنظّم */}
-      <footer className="pt-8 pb-2 flex flex-col items-center gap-2 border-t border-border/40">
-        <span className="text-[11px] text-muted-foreground font-medium">تنظيم</span>
-        <img src="/evora-logo.png" alt="Evora Events" className="h-10 sm:h-12 w-auto object-contain" />
+      <footer className="pt-6 pb-4">
+        <div className="rounded-2xl sm:rounded-3xl border border-border/60 bg-card px-6 py-7 sm:py-8 flex flex-col items-center gap-4 text-center shadow-xs">
+          <div className="flex items-center gap-3 w-full max-w-xs">
+            <span className="h-px flex-1 bg-gradient-to-l from-border to-transparent" />
+            <span className="text-[11px] font-bold tracking-wide text-muted-foreground">تنظيم وإدارة الحفل</span>
+            <span className="h-px flex-1 bg-gradient-to-r from-border to-transparent" />
+          </div>
+
+          <img src="/evora-logo.png" alt="Evora Events" className="h-14 sm:h-16 w-auto object-contain" />
+
+          <div className="flex items-center gap-3 opacity-80">
+            {EVENT.logos.map((l) => (
+              <img key={l.src} src={l.src} alt={l.alt} className="h-7 sm:h-8 w-auto object-contain grayscale-[30%]" />
+            ))}
+          </div>
+
+          <p className="text-[11px] text-muted-foreground/80 leading-relaxed">
+            © {new Date().getFullYear()} Evora Events — جميع الحقوق محفوظة
+          </p>
+        </div>
       </footer>
     </div>
   );
