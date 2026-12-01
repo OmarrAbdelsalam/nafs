@@ -102,7 +102,7 @@ export const GraduationTicketForm: React.FC = () => {
     return supabase.storage.from("payment-screenshots").getPublicUrl(path).data.publicUrl;
   };
 
-  // الرقم ده حاجز قبل كده؟ (الدالة محدودة برقم واحد، anon مايقدرش يقرا الجدول)
+  // هل هذا الرقم محجوز من قبل؟ (الدالة مقيدة برقم واحد، ولا يستطيع anon قراءة الجدول)
   const isPhoneAlreadyRegistered = async (phone: string) => {
     const { data, error } = await supabase.rpc("find_bookings_by_phone", { p_phone: phone });
     if (error) return false;
@@ -117,7 +117,7 @@ export const GraduationTicketForm: React.FC = () => {
     setIsSubmitting(true);
     try {
       if (await isPhoneAlreadyRegistered(formData.whatsapp)) {
-        toast.error("رقم الموبايل ده حاجز بالفعل في الحفل. تقدر تتابع حجزك من صفحة الاستعلام.");
+        toast.error("رقم الهاتف هذا مسجَّل بالفعل في الحفل. يمكنك متابعة حجزك من صفحة الاستعلام.");
         return;
       }
 
@@ -158,7 +158,7 @@ export const GraduationTicketForm: React.FC = () => {
 
       setOrderNumber(generatedOrderNumber);
       setCurrentStep(totalSteps + 1);
-      toast.success("تم حجزك في حفل التخرج بنجاح");
+      toast.success("تم تسجيل حجزك في حفل التخرج بنجاح");
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err) {
       console.error("Submission error:", err);
@@ -188,7 +188,7 @@ export const GraduationTicketForm: React.FC = () => {
             </div>
 
             <h2 className="text-2xl font-bold text-foreground">{EVENT.title}</h2>
-            <p className="text-base text-muted-foreground">تم تسجيل حجزك بنجاح، وجاري مراجعة التحويل</p>
+            <p className="text-base text-muted-foreground">تم تسجيل حجزك بنجاح، وتجري الآن مراجعة التحويل</p>
 
             <div className="bg-muted/40 p-4 rounded-xl text-sm space-y-2.5 border border-border text-right my-4">
               <Row label="رقم الحجز:" value={<span className="font-mono text-primary">{orderNumber}</span>} />
@@ -245,26 +245,14 @@ export const GraduationTicketForm: React.FC = () => {
         <div className="space-y-4 pb-4 border-b border-border/50">
           <p className="text-sm text-muted-foreground font-medium leading-relaxed">{EVENT.description}</p>
 
-          <div className="grid grid-cols-2 gap-2.5">
-            <div className="rounded-2xl border border-border/70 bg-card p-4">
-              <span className="block text-[11px] text-muted-foreground font-semibold">تذكرة الخريج</span>
-              <span className="block mt-1">
-                <span className="text-2xl font-black text-primary">{EVENT.price}</span>
-                <span className="text-xs font-bold text-muted-foreground mr-1">ج</span>
-              </span>
-            </div>
-            <div className="rounded-2xl border border-border/70 bg-card p-4">
-              <span className="block text-[11px] text-muted-foreground font-semibold">تذكرة المرافق</span>
-              <span className="block mt-1">
-                <span className="text-2xl font-black text-primary">{EVENT.companionPrice}</span>
-                <span className="text-xs font-bold text-muted-foreground mr-1">ج / للفرد</span>
-              </span>
-            </div>
+          <div className="flex items-baseline gap-1.5">
+            <span className="text-2xl sm:text-3xl font-black text-primary">{EVENT.price}</span>
+            <span className="text-xs sm:text-sm font-bold text-muted-foreground">جنيهًا — تذكرة الخريج</span>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
             <Phone className="w-3.5 h-3.5 text-primary" />
-            للاستفسار واتس وفون:
+            للاستفسار عبر واتساب أو الهاتف:
             {EVENT.contactPhones.map((p) => (
               <a key={p} href={`https://wa.me/2${p}`} target="_blank" rel="noopener noreferrer" className="font-mono font-bold text-primary hover:underline" dir="ltr">
                 {p}
@@ -282,26 +270,26 @@ export const GraduationTicketForm: React.FC = () => {
           <div className="space-y-4 animate-fade-in">
             <div className="space-y-1.5">
               <label className="gform-label">
-                اسم الخريج بالكامل <span className="text-destructive">*</span>
+                اسم الخريج كاملًا <span className="text-destructive">*</span>
               </label>
               <input
                 type="text"
                 value={formData.fullName}
                 onChange={(e) => set({ fullName: e.target.value })}
-                placeholder="الاسم رباعي زي ما هيتكتب في الشهادة"
+                placeholder="الاسم رباعيًا كما سيُكتب في الشهادة"
                 className="gform-input"
               />
             </div>
 
             <hr className="border-border/40 my-1" />
 
-            <PhoneInput label="رقم الموبايل (واتساب)" value={formData.whatsapp} onChange={(v) => set({ whatsapp: v })} />
+            <PhoneInput label="رقم الهاتف (واتساب)" value={formData.whatsapp} onChange={(v) => set({ whatsapp: v })} />
 
             <hr className="border-border/40 my-1" />
 
             <div className="space-y-2.5">
               <label className="gform-label">
-                البرنامج اللي اتخرجت منه <span className="text-destructive">*</span>
+                البرنامج الذي تخرّجت فيه <span className="text-destructive">*</span>
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 {EVENT.programs.map((p) => {
@@ -342,9 +330,9 @@ export const GraduationTicketForm: React.FC = () => {
           <div className="space-y-5 animate-fade-in">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h3 className="text-base font-bold text-foreground">مين جاي معاك الحفل؟</h3>
+                <h3 className="text-base font-bold text-foreground">من سيحضر معك الحفل؟</h3>
                 <p className="text-xs text-muted-foreground mt-1">
-                  اختياري — كل مرافق بـ {EVENT.companionPrice} ج، وتقدر تضيف أي عدد.
+                  اختياري — سعر تذكرة المرافق {EVENT.companionPrice} جنيهًا، ويمكنك إضافة أي عدد.
                 </p>
               </div>
               <span className="shrink-0 text-[11px] font-bold text-primary bg-primary/10 rounded-full px-2.5 py-1 font-mono">
@@ -460,7 +448,7 @@ export const GraduationTicketForm: React.FC = () => {
             {isSubmitting ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
-                جاري الإرسال...
+                جارٍ الإرسال...
               </>
             ) : (
               <>
@@ -502,7 +490,7 @@ const PhoneInput = ({ label, value, onChange }: { label: string; value: string; 
         dir="ltr"
         className={`gform-input text-left font-mono ${invalid ? "border-destructive text-destructive" : ""}`}
       />
-      {invalid && <p className="text-xs text-destructive">لازم يكون 11 رقم ويبدأ بـ 01</p>}
+      {invalid && <p className="text-xs text-destructive">يجب أن يتكون الرقم من 11 خانة ويبدأ بـ 01</p>}
     </div>
   );
 };
