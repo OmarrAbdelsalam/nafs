@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { CheckCircle, Download, ArrowRight, ArrowLeft, Loader2, GraduationCap, UserPlus, Trash2 } from "lucide-react";
+import { CheckCircle, Download, ArrowRight, ArrowLeft, Loader2, GraduationCap, UserPlus, Trash2, Award, Gem } from "lucide-react";
 import StepIndicator from "@/components/StepIndicator";
 import PaymentUpload from "@/components/PaymentUpload";
 import { publicSupabase as supabase } from "@/integrations/supabase/publicClient";
@@ -32,14 +32,16 @@ export const GraduationTicketForm: React.FC = () => {
   const [currentStep, setCurrentStep] = useState(1);
   const [formData, setFormData] = useState<FormData>(emptyForm);
   const [companions, setCompanions] = useState<string[]>([]);
+  const [shieldId, setShieldId] = useState<string>(EVENT.shields[0].id);
   const [paymentScreenshot, setPaymentScreenshot] = useState<File | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [orderNumber, setOrderNumber] = useState<string | null>(null);
 
   const totalSteps = 3;
-  const stepLabels = ["بيانات الخريج", "المرافقين", "الدفع والإيصال"];
+  const stepLabels = ["بيانات الخريج", "المرافقون والدرع", "الدفع والإيصال"];
   const companionsTotal = companions.length * EVENT.companionPrice;
-  const totalPrice = EVENT.price + companionsTotal;
+  const shield = EVENT.shields.find((x) => x.id === shieldId) ?? EVENT.shields[0];
+  const totalPrice = EVENT.price + companionsTotal + shield.price;
   const set = (patch: Partial<FormData>) => setFormData((prev) => ({ ...prev, ...patch }));
 
   const canProceed = () => {
@@ -131,6 +133,7 @@ export const GraduationTicketForm: React.FC = () => {
 
       const details = [
         { type: "program", value: formData.program, label: programLabel(formData.program) },
+        { type: "trophy_type", value: shield.price > 0 ? `${shield.label} (+${shield.price}ج)` : shield.label },
         ...companions.map((name) => ({ type: "companion", name: name.trim(), value: name.trim() })),
       ];
 
@@ -172,6 +175,7 @@ export const GraduationTicketForm: React.FC = () => {
     setCurrentStep(1);
     setFormData(emptyForm);
     setCompanions([]);
+    setShieldId(EVENT.shields[0].id);
     setPaymentScreenshot(null);
     setOrderNumber(null);
   };
@@ -195,6 +199,7 @@ export const GraduationTicketForm: React.FC = () => {
               <Row label="اسم الخريج:" value={formData.fullName} />
               <Row label="رقم الواتساب:" value={<span className="font-mono" dir="ltr">{formData.whatsapp}</span>} />
               <Row label="البرنامج:" value={programLabel(formData.program)} />
+              <Row label="الدرع:" value={shield.label} />
               {companions.map((c, i) => (
                 <Row key={i} label={`المرافق ${i + 1}:`} value={c} />
               ))}
@@ -379,6 +384,57 @@ export const GraduationTicketForm: React.FC = () => {
               إضافة مرافق (+{EVENT.companionPrice} ج)
             </button>
 
+            <hr className="border-border/40" />
+
+            <div className="space-y-2.5">
+              <div>
+                <h3 className="text-base font-bold text-foreground">درع التخرج</h3>
+                <p className="text-xs text-muted-foreground mt-1">
+                  الدرع الأساسي مع تذكرتك، ويمكنك ترقيته إلى درع كريستال.
+                </p>
+              </div>
+              <div className="grid grid-cols-2 gap-2.5">
+                {EVENT.shields.map((opt) => {
+                  const active = shieldId === opt.id;
+                  const Icon = opt.price > 0 ? Gem : Award;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setShieldId(opt.id)}
+                      aria-pressed={active}
+                      className={`flex flex-col items-start gap-2 rounded-2xl border p-4 text-right transition-all ${
+                        active
+                          ? "border-primary bg-primary/[0.04] ring-2 ring-primary/20"
+                          : "border-border/70 bg-card hover:border-primary/40"
+                      }`}
+                    >
+                      <span className="flex items-center justify-between w-full">
+                        <span
+                          className={`w-9 h-9 rounded-xl flex items-center justify-center ${
+                            active ? "bg-primary text-white" : "bg-primary/10 text-primary"
+                          }`}
+                        >
+                          <Icon className="w-5 h-5" />
+                        </span>
+                        <span
+                          className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${
+                            active ? "border-primary" : "border-muted-foreground/40"
+                          }`}
+                        >
+                          {active && <span className="w-2 h-2 rounded-full bg-primary" />}
+                        </span>
+                      </span>
+                      <span className="block text-sm font-bold text-foreground">{opt.label}</span>
+                      <span className={`block text-xs font-semibold ${opt.price > 0 ? "text-primary" : "text-muted-foreground"}`}>
+                        {opt.price > 0 ? `+${opt.price} جنيهًا` : opt.note}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
             <div className="rounded-2xl bg-muted/40 border border-border/60 px-4 py-3.5 space-y-1.5 text-sm">
               <div className="flex justify-between text-muted-foreground">
                 <span>تذكرة الخريج</span>
@@ -390,6 +446,12 @@ export const GraduationTicketForm: React.FC = () => {
                     المرافقين ({companions.length} × {EVENT.companionPrice})
                   </span>
                   <span className="font-semibold text-foreground">{companionsTotal} ج</span>
+                </div>
+              )}
+              {shield.price > 0 && (
+                <div className="flex justify-between text-muted-foreground">
+                  <span>{shield.label}</span>
+                  <span className="font-semibold text-foreground">{shield.price} ج</span>
                 </div>
               )}
               <div className="flex justify-between items-center pt-1.5 border-t border-border/60">
@@ -463,26 +525,11 @@ export const GraduationTicketForm: React.FC = () => {
       </div>
 
       {/* المنظّم */}
-      <footer className="pt-6 pb-4">
-        <div className="rounded-2xl sm:rounded-3xl border border-border/60 bg-card px-6 py-7 sm:py-8 flex flex-col items-center gap-4 text-center shadow-xs">
-          <div className="flex items-center gap-3 w-full max-w-xs">
-            <span className="h-px flex-1 bg-gradient-to-l from-border to-transparent" />
-            <span className="text-[11px] font-bold tracking-wide text-muted-foreground">تنظيم وإدارة الحفل</span>
-            <span className="h-px flex-1 bg-gradient-to-r from-border to-transparent" />
-          </div>
-
-          <img src="/evora-logo.png" alt="Evora Events" className="h-14 sm:h-16 w-auto object-contain" />
-
-          <div className="flex items-center gap-3 opacity-80">
-            {EVENT.logos.map((l) => (
-              <img key={l.src} src={l.src} alt={l.alt} className="h-7 sm:h-8 w-auto object-contain grayscale-[30%]" />
-            ))}
-          </div>
-
-          <p className="text-[11px] text-muted-foreground/80 leading-relaxed">
-            © {new Date().getFullYear()} Evora Events — جميع الحقوق محفوظة
-          </p>
-        </div>
+      <footer className="mt-12 border-t border-primary/15 bg-gradient-to-b from-primary/[0.05] to-transparent rounded-t-3xl px-6 pt-10 pb-14 text-center">
+        <p className="text-[11px] font-bold tracking-[0.2em] text-primary/70">تنظيم وإدارة</p>
+        <img src="/evora-logo.png" alt="Evora Events" className="mx-auto mt-4 h-16 sm:h-20 w-auto object-contain" />
+        <div className="mx-auto mt-7 mb-5 h-px w-16 bg-primary/20" />
+        <p className="text-xs text-muted-foreground">© {new Date().getFullYear()} Evora Events. جميع الحقوق محفوظة.</p>
       </footer>
     </div>
   );

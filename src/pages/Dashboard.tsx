@@ -36,6 +36,9 @@ const badgeTones = {
 const badge = (tone: keyof typeof badgeTones) =>
   `inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[12px] font-medium whitespace-nowrap ${badgeTones[tone]}`;
 
+// فرق سعر الدرع الكريستال عن الأساسي
+const CRYSTAL_PRICE = EVENT.shields.find((x) => x.price > 0)?.price ?? 0;
+
 interface WaitingListEntry {
   id: string;
   name: string;
@@ -136,9 +139,9 @@ const Dashboard = () => {
     const wasCrystal = editTrophyType.includes("كريستال");
     const isNowCrystal = newType.includes("كريستال");
     if (!wasCrystal && isNowCrystal) {
-      setEditTotalPrice(prev => prev + 50);
+      setEditTotalPrice(prev => prev + CRYSTAL_PRICE);
     } else if (wasCrystal && !isNowCrystal) {
-      setEditTotalPrice(prev => Math.max(0, prev - 50));
+      setEditTotalPrice(prev => Math.max(0, prev - CRYSTAL_PRICE));
     }
     setEditTrophyType(newType);
   };
@@ -782,6 +785,7 @@ const Dashboard = () => {
       "تبع مين",
       "رقم الموبايل",
       "البرنامج",
+      "الدرع",
       "عدد الأفراد في الحجز",
       "المبلغ (ج.م)",
       "وسيلة الدفع",
@@ -801,6 +805,7 @@ const Dashboard = () => {
       const details = Array.isArray(b.companions_details) ? b.companions_details : [];
       const program = programLabel(details.find((d: any) => d.type === "program")?.value);
       const companions = details.filter((d: any) => d.type === "companion");
+      const shieldType = details.find((d: any) => d.type === "trophy_type")?.value || "الدرع الأساسي";
       const orderStatus = b.status === "approved" ? "موافق" : b.status === "rejected" ? "مرفوض" : "قيد الانتظار";
       const createdAtFormatted = new Date(b.created_at).toLocaleString("ar-EG", {
         timeZone: "Africa/Cairo",
@@ -813,7 +818,7 @@ const Dashboard = () => {
       });
       rows.push([
         ++n, esc(b.order_number), esc(b.customer_name), esc("خريج"), esc("-"), `"\t${b.customer_phone || ""}"`,
-        esc(program), 1 + companions.length, b.total_price,
+        esc(program), esc(shieldType), 1 + companions.length, b.total_price,
         esc(paymentMethodLabels[b.payment_method] || b.payment_method),
         `"\t${b.transaction_number || ""}"`,
         esc(b.sender_name || b.sender_phone || "-"),
@@ -823,7 +828,7 @@ const Dashboard = () => {
       companions.forEach((c: any) => {
         rows.push([
           ++n, esc(b.order_number), esc(c.name || c.value), esc("مرافق"), esc(b.customer_name), "",
-          esc(program), "", "", "", "", "", esc(orderStatus), "",
+          esc(program), "", "", "", "", "", "", esc(orderStatus), "",
         ]);
       });
     });
@@ -1461,6 +1466,16 @@ const Dashboard = () => {
                 ))}
               </SelectContent>
             </Select>
+            {isTripBatch && (
+              <Select value={trophyFilter} onValueChange={setTrophyFilter}>
+                <SelectTrigger className={`${selectCls} w-[130px]`}><SelectValue placeholder="الدرع" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">كل الدروع</SelectItem>
+                  <SelectItem value="الأساسي">الدرع الأساسي</SelectItem>
+                  <SelectItem value="كريستال">درع كريستال</SelectItem>
+                </SelectContent>
+              </Select>
+            )}
             {isGradBatch && (
               <>
                 <Select value={trophyFilter} onValueChange={setTrophyFilter}>

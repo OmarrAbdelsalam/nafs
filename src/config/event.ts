@@ -9,6 +9,11 @@ export const EVENT = {
   price: 900,
   // تذكرة كل مرافق
   companionPrice: 130,
+  // الدرع: الأساسي مع التذكرة، والكريستال إضافة بتتحسب فوق السعر
+  shields: [
+    { id: "standard", label: "الدرع الأساسي", note: "مع تذكرة الخريج", price: 0 },
+    { id: "crystal", label: "درع كريستال", note: "ترقية للدرع", price: 90 },
+  ],
   // البرنامج اللي الخريج خلّصه -- بيختار واحد
   programs: [
     { id: "sped_tanta", label: "منحة التربية الخاصة", provider: "جامعة طنطا" },
