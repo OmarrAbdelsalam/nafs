@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { CheckCircle, Download, ArrowRight, ArrowLeft, Loader2, GraduationCap, Phone, UserPlus, Trash2 } from "lucide-react";
+import { CheckCircle, Download, ArrowRight, ArrowLeft, Loader2, GraduationCap, UserPlus, Trash2 } from "lucide-react";
 import StepIndicator from "@/components/StepIndicator";
 import PaymentUpload from "@/components/PaymentUpload";
 import { publicSupabase as supabase } from "@/integrations/supabase/publicClient";
@@ -227,6 +227,13 @@ export const GraduationTicketForm: React.FC = () => {
 
   return (
     <div className="max-w-2xl mx-auto text-right space-y-4 sm:space-y-6" dir="rtl">
+      {/* شعارات الجهات */}
+      <div className="flex items-center justify-between gap-4 px-1">
+        {EVENT.logos.map((l) => (
+          <img key={l.src} src={l.src} alt={l.alt} className="h-12 sm:h-16 w-auto object-contain" />
+        ))}
+      </div>
+
       {/* صورة الحفل */}
       <div className="relative h-52 sm:h-80 w-full overflow-hidden rounded-2xl sm:rounded-3xl border border-border/70 shadow-xs bg-muted">
         <img
@@ -253,16 +260,6 @@ export const GraduationTicketForm: React.FC = () => {
           <div className="flex items-baseline gap-1.5">
             <span className="text-2xl sm:text-3xl font-black text-primary">{EVENT.price}</span>
             <span className="text-xs sm:text-sm font-bold text-muted-foreground">جنيهًا — تذكرة الخريج</span>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-            <Phone className="w-3.5 h-3.5 text-primary" />
-            للاستفسار عبر واتساب أو الهاتف:
-            {EVENT.contactPhones.map((p) => (
-              <a key={p} href={`https://wa.me/2${p}`} target="_blank" rel="noopener noreferrer" className="font-mono font-bold text-primary hover:underline" dir="ltr">
-                {p}
-              </a>
-            ))}
           </div>
         </div>
 
