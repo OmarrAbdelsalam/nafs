@@ -1,0 +1,136 @@
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Luxury Burgundy (نبيتي) Theme + Gold Accents for Graduation */
+    --background: 345 20% 97%;
+    --foreground: 345 35% 15%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 345 35% 15%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 345 35% 15%;
+
+    /* Primary: Deep Royal Burgundy #800020 / #7A0C2E */
+    --primary: 348 75% 28%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 348 20% 93%;
+    --secondary-foreground: 348 75% 25%;
+
+    --muted: 348 15% 93%;
+    --muted-foreground: 348 15% 42%;
+
+    /* Accent: Luxury Gold / Amber */
+    --accent: 40 85% 52%;
+    --accent-foreground: 0 0% 100%;
+
+    --destructive: 0 70% 50%;
+    --destructive-foreground: 0 0% 98%;
+
+    --success: 155 60% 35%;
+    --success-foreground: 0 0% 100%;
+
+    --border: 348 20% 86%;
+    --input: 348 20% 88%;
+    --ring: 348 75% 28%;
+
+    --radius: 0.85rem;
+
+    --header-accent: 348 75% 28%;
+
+    --sidebar-background: 348 20% 97%;
+    --sidebar-foreground: 348 35% 15%;
+    --sidebar-primary: 348 75% 28%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 348 20% 93%;
+    --sidebar-accent-foreground: 348 75% 25%;
+    --sidebar-border: 348 20% 86%;
+    --sidebar-ring: 348 75% 28%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-family: 'IBM Plex Sans Arabic', sans-serif;
+    background-image: radial-gradient(ellipse at 50% 0%, hsl(348 75% 28% / 0.08) 0%, transparent 65%);
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+@layer components {
+  .gform-card {
+    @apply bg-card rounded-2xl shadow-md border border-border relative overflow-hidden;
+  }
+
+  .gform-section {
+    @apply py-2 space-y-3 transition-all relative;
+  }
+
+  .gform-section-active {
+    @apply border-r-2 border-r-primary;
+  }
+
+  .gform-input {
+    @apply w-full border-0 border-b border-muted-foreground/30 bg-transparent py-2.5 text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:border-primary transition-all font-medium text-sm sm:text-base;
+  }
+
+  .gform-label {
+    @apply block text-sm sm:text-base font-bold text-foreground mb-2 text-right;
+  }
+  
+  .gform-radio-item {
+    @apply flex items-center justify-between p-3.5 rounded-xl border border-border hover:bg-muted/40 cursor-pointer transition-all text-sm font-medium;
+  }
+
+  .gform-radio-selected {
+    @apply border-primary bg-primary/5 font-bold text-primary;
+  }
+}
+
+@layer utilities {
+  .font-tajawal {
+    font-family: 'IBM Plex Sans Arabic', sans-serif;
+  }
+
+  .animate-fade-in {
+    animation: fadeIn 0.4s ease-out;
+  }
+
+  .animate-slide-up {
+    animation: slideUp 0.4s ease-out;
+  }
+
+  @keyframes fadeIn {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes slideUp {
+    from {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
