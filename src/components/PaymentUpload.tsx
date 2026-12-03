@@ -81,7 +81,8 @@ const PaymentUpload = ({
     if (selectedMethod === "instapay") return 0;
     // المبالغ الصغيرة (أقل من 100 ج) مفيش عليها رسوم تحويل
     if (amount < 100) return 0;
-    return Math.max(5, Math.floor(amount / 500) * 5);
+    // رسوم فودافون كاش: 10 ج كحد أدنى، وبتزيد 5 ج مع كل 500 ج فوق الألف
+    return Math.max(10, Math.floor(amount / 500) * 5);
   };
 
   const transferFee = calculateTransferFee(total);
