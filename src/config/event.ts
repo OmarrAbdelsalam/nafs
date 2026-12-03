@@ -13,7 +13,7 @@ export const EVENT = {
   companionPrice: 130,
   // الدرع: الأساسي مع التذكرة، والكريستال إضافة بتتحسب فوق السعر
   shields: [
-    { id: "standard", label: "الدرع الأساسي", note: "مع تذكرة الخريج", price: 0 },
+    { id: "standard", label: "درع قطيفة", note: "مع تذكرة الخريج", price: 0 },
     { id: "crystal", label: "درع كريستال", note: "ترقية للدرع", price: 90 },
   ],
   // البرنامج اللي الخريج خلّصه -- بيختار واحد

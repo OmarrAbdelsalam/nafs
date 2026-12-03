@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { CheckCircle, Download, ArrowRight, ArrowLeft, Loader2, GraduationCap, Award, Gem, Minus, Plus, Users } from "lucide-react";
+import { CheckCircle, Download, ArrowRight, ArrowLeft, Loader2, GraduationCap, Minus, Plus, Users } from "lucide-react";
 import StepIndicator from "@/components/StepIndicator";
 import PaymentUpload from "@/components/PaymentUpload";
 import { publicSupabase as supabase } from "@/integrations/supabase/publicClient";
@@ -347,7 +347,7 @@ export const GraduationTicketForm: React.FC = () => {
               <div>
                 <p className="text-sm font-bold text-foreground">تذكرتك تشمل مرافقَين اثنين مجانًا</p>
                 <p className="text-xs text-muted-foreground mt-1">
-                  إن كان معك أكثر من مرافقَين، أضف عدد المرافقين الإضافيين، وسعر الواحد {EVENT.companionPrice} جنيهًا.
+                  إذا كان معك أكثر من مرافقَين، فأضف عدد المرافقين الإضافيين، وسعر الواحد {EVENT.companionPrice} جنيهًا.
                 </p>
               </div>
             </div>
@@ -387,44 +387,36 @@ export const GraduationTicketForm: React.FC = () => {
               <div>
                 <h3 className="text-base font-bold text-foreground">درع التخرج</h3>
                 <p className="text-xs text-muted-foreground mt-1">
-                  الدرع الأساسي مع تذكرتك، ويمكنك ترقيته إلى درع كريستال.
+                  درع القطيفة مع تذكرتك، ويمكنك ترقيته إلى درع كريستال.
                 </p>
               </div>
               <div className="grid grid-cols-2 gap-2.5">
                 {EVENT.shields.map((opt) => {
                   const active = shieldId === opt.id;
-                  const Icon = opt.price > 0 ? Gem : Award;
                   return (
                     <button
                       key={opt.id}
                       type="button"
                       onClick={() => setShieldId(opt.id)}
                       aria-pressed={active}
-                      className={`flex flex-col items-start gap-2 rounded-2xl border p-4 text-right transition-all ${
+                      className={`flex items-start gap-3 rounded-2xl border p-4 text-right transition-all ${
                         active
                           ? "border-primary bg-primary/[0.04] ring-2 ring-primary/20"
                           : "border-border/70 bg-card hover:border-primary/40"
                       }`}
                     >
-                      <span className="flex items-center justify-between w-full">
-                        <span
-                          className={`w-9 h-9 rounded-xl flex items-center justify-center ${
-                            active ? "bg-primary text-white" : "bg-primary/10 text-primary"
-                          }`}
-                        >
-                          <Icon className="w-5 h-5" />
-                        </span>
-                        <span
-                          className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${
-                            active ? "border-primary" : "border-muted-foreground/40"
-                          }`}
-                        >
-                          {active && <span className="w-2 h-2 rounded-full bg-primary" />}
-                        </span>
+                      <span
+                        className={`mt-0.5 w-4 h-4 shrink-0 rounded-full border-2 flex items-center justify-center ${
+                          active ? "border-primary" : "border-muted-foreground/40"
+                        }`}
+                      >
+                        {active && <span className="w-2 h-2 rounded-full bg-primary" />}
                       </span>
-                      <span className="block text-sm font-bold text-foreground">{opt.label}</span>
-                      <span className={`block text-xs font-semibold ${opt.price > 0 ? "text-primary" : "text-muted-foreground"}`}>
-                        {opt.price > 0 ? `+${opt.price} جنيهًا` : opt.note}
+                      <span className="flex-1 min-w-0">
+                        <span className="block text-sm font-bold text-foreground">{opt.label}</span>
+                        <span className={`block text-xs font-semibold mt-1 ${opt.price > 0 ? "text-primary" : "text-muted-foreground"}`}>
+                          {opt.price > 0 ? `+${opt.price} جنيهًا` : opt.note}
+                        </span>
                       </span>
                     </button>
                   );

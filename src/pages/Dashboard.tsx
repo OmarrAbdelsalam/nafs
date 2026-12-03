@@ -802,7 +802,7 @@ const Dashboard = () => {
     const rows = sortedBookings.map((b, i) => {
       const details = Array.isArray(b.companions_details) ? b.companions_details : [];
       const program = programLabel(details.find((d: any) => d.type === "program")?.value);
-      const shieldType = details.find((d: any) => d.type === "trophy_type")?.value || "الدرع الأساسي";
+      const shieldType = details.find((d: any) => d.type === "trophy_type")?.value || "درع قطيفة";
       const extra = Number(details.find((d: any) => d.type === "extra_companions_count")?.value) || 0;
       const orderStatus = b.status === "approved" ? "موافق" : b.status === "rejected" ? "مرفوض" : "قيد الانتظار";
       const createdAtFormatted = new Date(b.created_at).toLocaleString("ar-EG", {
@@ -1458,7 +1458,7 @@ const Dashboard = () => {
                 <SelectTrigger className={`${selectCls} w-[130px]`}><SelectValue placeholder="الدرع" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">كل الدروع</SelectItem>
-                  <SelectItem value="الأساسي">الدرع الأساسي</SelectItem>
+                  <SelectItem value="قطيفة">درع قطيفة</SelectItem>
                   <SelectItem value="كريستال">درع كريستال</SelectItem>
                 </SelectContent>
               </Select>
