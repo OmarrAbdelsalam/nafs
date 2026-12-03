@@ -542,12 +542,11 @@ export const MyBooking: React.FC = () => {
                               <div className="flex items-start justify-between gap-3 px-4 py-3">
                                 <span className="text-slate-500 font-medium text-xs sm:text-sm shrink-0">الحضور</span>
                                 <span className="font-bold text-slate-800 text-xs sm:text-sm text-left">
-                                  الخريج{tripCompanions.length > 0 ? ` + ${tripCompanions.length} مرافق` : " بس"}
-                                  {tripCompanions.map((c: any, i: number) => (
-                                    <span key={i} className="block text-slate-500 font-medium text-[11px] sm:text-xs mt-0.5">
-                                      {c.name || c.value}
-                                    </span>
-                                  ))}
+                                  الخريج + {EVENT.freeCompanions} مرافقين مجانًا
+                                  {extraCompanions > 0 ? ` + ${extraCompanions} إضافي` : ""}
+                                  <span className="text-slate-400 font-normal mr-1.5">
+                                    ({1 + EVENT.freeCompanions + extraCompanions} أفراد)
+                                  </span>
                                 </span>
                               </div>
                             )}

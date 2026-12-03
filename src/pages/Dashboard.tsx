@@ -780,13 +780,13 @@ const Dashboard = () => {
     const headers = [
       "م",
       "رقم الحجز",
-      "الاسم",
-      "النوع",
-      "تبع مين",
+      "اسم الخريج",
       "رقم الموبايل",
       "البرنامج",
       "الدرع",
-      "عدد الأفراد في الحجز",
+      "مرافقون مجانًا",
+      "مرافقون إضافيون",
+      "إجمالي الأفراد",
       "المبلغ (ج.م)",
       "وسيلة الدفع",
       "رقم المعاملة",
@@ -799,13 +799,11 @@ const Dashboard = () => {
       (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
     );
 
-    let n = 0;
-    const rows: (string | number)[][] = [];
-    sortedBookings.forEach((b) => {
+    const rows = sortedBookings.map((b, i) => {
       const details = Array.isArray(b.companions_details) ? b.companions_details : [];
       const program = programLabel(details.find((d: any) => d.type === "program")?.value);
-      const companions = details.filter((d: any) => d.type === "companion");
       const shieldType = details.find((d: any) => d.type === "trophy_type")?.value || "الدرع الأساسي";
+      const extra = Number(details.find((d: any) => d.type === "extra_companions_count")?.value) || 0;
       const orderStatus = b.status === "approved" ? "موافق" : b.status === "rejected" ? "مرفوض" : "قيد الانتظار";
       const createdAtFormatted = new Date(b.created_at).toLocaleString("ar-EG", {
         timeZone: "Africa/Cairo",
@@ -816,21 +814,15 @@ const Dashboard = () => {
         minute: "2-digit",
         hour12: true,
       });
-      rows.push([
-        ++n, esc(b.order_number), esc(b.customer_name), esc("خريج"), esc("-"), `"\t${b.customer_phone || ""}"`,
-        esc(program), esc(shieldType), 1 + companions.length, b.total_price,
+      return [
+        i + 1, esc(b.order_number), esc(b.customer_name), `"\t${b.customer_phone || ""}"`,
+        esc(program), esc(shieldType), EVENT.freeCompanions, extra, 1 + EVENT.freeCompanions + extra, b.total_price,
         esc(paymentMethodLabels[b.payment_method] || b.payment_method),
         `"\t${b.transaction_number || ""}"`,
         esc(b.sender_name || b.sender_phone || "-"),
         esc(orderStatus),
         esc(createdAtFormatted),
-      ]);
-      companions.forEach((c: any) => {
-        rows.push([
-          ++n, esc(b.order_number), esc(c.name || c.value), esc("مرافق"), esc(b.customer_name), "",
-          esc(program), "", "", "", "", "", "", esc(orderStatus), "",
-        ]);
-      });
+      ];
     });
 
     const csvContent = [headers.join(","), ...rows.map((r) => r.join(","))].join("\r\n");
@@ -839,7 +831,7 @@ const Dashboard = () => {
     link.href = URL.createObjectURL(blob);
     link.download = `nafs_graduation_${new Date().toISOString().split("T")[0]}.csv`;
     link.click();
-    toast.success("تم تصدير شيت الحفل (كل فرد في سطر) بنجاح");
+    toast.success("تم تصدير شيت الحفل بنجاح");
   };
 
   const exportEventCSV = () => {
@@ -984,14 +976,9 @@ const Dashboard = () => {
             {get("program") && <span className={badge("info")}>{programLabel(get("program"))}</span>}
             <div>
               <span className={badge("neutral")}>
-                خريج{tripCompanions.length > 0 ? ` + ${tripCompanions.length} مرافق` : ""}
+                {1 + booking.companion_tickets} أفراد{Number(extraCompanions) > 0 ? ` (${extraCompanions} إضافي)` : ""}
               </span>
             </div>
-            {tripCompanions.map((c: any, i: number) => (
-              <div key={i} className="leading-tight">
-                <span className="text-[#8a8a8a]">مرافق {i + 1}:</span> {c.name || c.value}
-              </div>
-            ))}
           </>
         )}
         {addons && <span className={badge("magic")}>+ {addons}</span>}

@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { CheckCircle, Download, ArrowRight, ArrowLeft, Loader2, GraduationCap, UserPlus, Trash2, Award, Gem } from "lucide-react";
+import { CheckCircle, Download, ArrowRight, ArrowLeft, Loader2, GraduationCap, Award, Gem, Minus, Plus, Users } from "lucide-react";
 import StepIndicator from "@/components/StepIndicator";
 import PaymentUpload from "@/components/PaymentUpload";
 import { publicSupabase as supabase } from "@/integrations/supabase/publicClient";
@@ -31,7 +31,8 @@ const isValidPhone = (p: string) => /^01\d{9}$/.test(p);
 export const GraduationTicketForm: React.FC = () => {
   const [currentStep, setCurrentStep] = useState(1);
   const [formData, setFormData] = useState<FormData>(emptyForm);
-  const [companions, setCompanions] = useState<string[]>([]);
+  // عدد المرافقين الإضافيين فوق المرافقين المجانيين (من غير أسماء)
+  const [extraCompanions, setExtraCompanions] = useState(0);
   const [shieldId, setShieldId] = useState<string>(EVENT.shields[0].id);
   const [paymentScreenshot, setPaymentScreenshot] = useState<File | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -39,7 +40,8 @@ export const GraduationTicketForm: React.FC = () => {
 
   const totalSteps = 3;
   const stepLabels = ["بيانات الخريج", "المرافقون والدرع", "الدفع والإيصال"];
-  const companionsTotal = companions.length * EVENT.companionPrice;
+  const companionsTotal = extraCompanions * EVENT.companionPrice;
+  const attendees = 1 + EVENT.freeCompanions + extraCompanions;
   const shield = EVENT.shields.find((x) => x.id === shieldId) ?? EVENT.shields[0];
   const totalPrice = EVENT.price + companionsTotal + shield.price;
   const set = (patch: Partial<FormData>) => setFormData((prev) => ({ ...prev, ...patch }));
@@ -49,7 +51,7 @@ export const GraduationTicketForm: React.FC = () => {
       case 1:
         return formData.fullName.trim().length >= 4 && isValidPhone(formData.whatsapp) && formData.program !== "";
       case 2:
-        return companions.every((c) => c.trim().length >= 3);
+        return true;
       case 3:
         return (
           formData.transactionNumber.trim() !== "" &&
@@ -134,14 +136,14 @@ export const GraduationTicketForm: React.FC = () => {
       const details = [
         { type: "program", value: formData.program, label: programLabel(formData.program) },
         { type: "trophy_type", value: shield.price > 0 ? `${shield.label} (+${shield.price}ج)` : shield.label },
-        ...companions.map((name) => ({ type: "companion", name: name.trim(), value: name.trim() })),
+        { type: "extra_companions_count", value: String(extraCompanions) },
       ];
 
       const { error: insertError } = await supabase.from("bookings").insert({
         order_number: generatedOrderNumber,
         selected_package: EVENT.selectedPackage,
         student_tickets: 1,
-        companion_tickets: companions.length,
+        companion_tickets: EVENT.freeCompanions + extraCompanions,
         companions_details: details,
         customer_name: formData.fullName.trim(),
         customer_phone: formData.whatsapp,
@@ -174,7 +176,7 @@ export const GraduationTicketForm: React.FC = () => {
   const handleReset = () => {
     setCurrentStep(1);
     setFormData(emptyForm);
-    setCompanions([]);
+    setExtraCompanions(0);
     setShieldId(EVENT.shields[0].id);
     setPaymentScreenshot(null);
     setOrderNumber(null);
@@ -200,9 +202,10 @@ export const GraduationTicketForm: React.FC = () => {
               <Row label="رقم الواتساب:" value={<span className="font-mono" dir="ltr">{formData.whatsapp}</span>} />
               <Row label="البرنامج:" value={programLabel(formData.program)} />
               <Row label="الدرع:" value={shield.label} />
-              {companions.map((c, i) => (
-                <Row key={i} label={`المرافق ${i + 1}:`} value={c} />
-              ))}
+              <Row
+                label="الحضور:"
+                value={`الخريج + ${EVENT.freeCompanions} مرافقين مجانًا${extraCompanions > 0 ? ` + ${extraCompanions} إضافي` : ""} (${attendees} أفراد)`}
+              />
               <div className="flex justify-between">
                 <span className="text-muted-foreground">المبلغ المسدد:</span>
                 <span className="font-bold text-primary">{totalPrice} جنيه</span>
@@ -264,7 +267,9 @@ export const GraduationTicketForm: React.FC = () => {
 
           <div className="flex items-baseline gap-1.5">
             <span className="text-2xl sm:text-3xl font-black text-primary">{EVENT.price}</span>
-            <span className="text-xs sm:text-sm font-bold text-muted-foreground">جنيهًا — تذكرة الخريج</span>
+            <span className="text-xs sm:text-sm font-bold text-muted-foreground">
+              جنيهًا — تذكرة الخريج، وتشمل {EVENT.freeCompanions === 2 ? "مرافقَين اثنين" : `${EVENT.freeCompanions} مرافقين`} مجانًا
+            </span>
           </div>
         </div>
 
@@ -335,54 +340,46 @@ export const GraduationTicketForm: React.FC = () => {
         {/* Step 2: المرافقين */}
         {currentStep === 2 && (
           <div className="space-y-5 animate-fade-in">
-            <div className="flex items-start justify-between gap-3">
+            <div className="rounded-2xl border border-primary/20 bg-primary/[0.04] p-4 flex items-start gap-3">
+              <span className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                <Users className="w-5 h-5" />
+              </span>
               <div>
-                <h3 className="text-base font-bold text-foreground">من سيحضر معك الحفل؟</h3>
+                <p className="text-sm font-bold text-foreground">تذكرتك تشمل مرافقَين اثنين مجانًا</p>
                 <p className="text-xs text-muted-foreground mt-1">
-                  اختياري — سعر تذكرة المرافق {EVENT.companionPrice} جنيهًا، ويمكنك إضافة أي عدد.
+                  إن كان معك أكثر من مرافقَين، أضف عدد المرافقين الإضافيين، وسعر الواحد {EVENT.companionPrice} جنيهًا.
                 </p>
               </div>
-              <span className="shrink-0 text-[11px] font-bold text-primary bg-primary/10 rounded-full px-2.5 py-1 font-mono">
-                {companions.length} مرافق
-              </span>
             </div>
 
-            {companions.map((c, i) => (
-              <div key={i} className="flex items-end gap-3 rounded-2xl border border-border/70 bg-card p-4 animate-fade-in">
-                <span className="w-7 h-7 rounded-full bg-primary/10 text-primary text-xs font-bold flex items-center justify-center shrink-0 mb-2">
-                  {i + 1}
-                </span>
-                <div className="flex-1 space-y-1.5">
-                  <label className="gform-label">
-                    اسم المرافق <span className="text-destructive">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    value={c}
-                    onChange={(e) => setCompanions((prev) => prev.map((x, k) => (k === i ? e.target.value : x)))}
-                    placeholder="الاسم بالكامل"
-                    className="gform-input"
-                  />
-                </div>
+            <div className="flex items-center justify-between gap-4 rounded-2xl border border-border/70 bg-card p-4">
+              <div>
+                <span className="block text-sm font-bold text-foreground">مرافقون إضافيون</span>
+                <span className="block text-xs text-muted-foreground mt-0.5">{EVENT.companionPrice} جنيهًا للفرد</span>
+              </div>
+              <div className="flex items-center gap-3" dir="ltr">
                 <button
                   type="button"
-                  onClick={() => setCompanions((prev) => prev.filter((_, k) => k !== i))}
-                  aria-label="حذف المرافق"
-                  className="w-8 h-8 mb-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 flex items-center justify-center transition-colors shrink-0"
+                  onClick={() => setExtraCompanions((n) => Math.max(0, n - 1))}
+                  disabled={extraCompanions === 0}
+                  aria-label="تقليل عدد المرافقين"
+                  className="w-10 h-10 rounded-xl border border-border bg-background text-foreground flex items-center justify-center hover:border-primary/50 hover:text-primary transition-colors disabled:opacity-40 disabled:pointer-events-none"
                 >
-                  <Trash2 className="w-4 h-4" />
+                  <Minus className="w-4 h-4" />
+                </button>
+                <span className="w-8 text-center text-xl font-black text-foreground tabular-nums" aria-live="polite">
+                  {extraCompanions}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setExtraCompanions((n) => n + 1)}
+                  aria-label="زيادة عدد المرافقين"
+                  className="w-10 h-10 rounded-xl bg-primary text-white flex items-center justify-center hover:bg-primary/90 transition-colors"
+                >
+                  <Plus className="w-4 h-4" />
                 </button>
               </div>
-            ))}
-
-            <button
-              type="button"
-              onClick={() => setCompanions((prev) => [...prev, ""])}
-              className="w-full py-3 rounded-xl border border-dashed border-primary/40 bg-primary/[0.03] text-primary font-bold text-sm hover:bg-primary/10 hover:border-primary/60 transition-all flex items-center justify-center gap-2"
-            >
-              <UserPlus className="w-4 h-4" />
-              إضافة مرافق (+{EVENT.companionPrice} ج)
-            </button>
+            </div>
 
             <hr className="border-border/40" />
 
@@ -437,13 +434,13 @@ export const GraduationTicketForm: React.FC = () => {
 
             <div className="rounded-2xl bg-muted/40 border border-border/60 px-4 py-3.5 space-y-1.5 text-sm">
               <div className="flex justify-between text-muted-foreground">
-                <span>تذكرة الخريج</span>
+                <span>تذكرة الخريج + {EVENT.freeCompanions === 2 ? "مرافقَين" : `${EVENT.freeCompanions} مرافقين`} مجانًا</span>
                 <span className="font-semibold text-foreground">{EVENT.price} ج</span>
               </div>
-              {companions.length > 0 && (
+              {extraCompanions > 0 && (
                 <div className="flex justify-between text-muted-foreground">
                   <span>
-                    المرافقين ({companions.length} × {EVENT.companionPrice})
+                    مرافقون إضافيون ({extraCompanions} × {EVENT.companionPrice})
                   </span>
                   <span className="font-semibold text-foreground">{companionsTotal} ج</span>
                 </div>
@@ -485,7 +482,7 @@ export const GraduationTicketForm: React.FC = () => {
                   senderName: details.senderName,
                 })
               }
-              companionsCount={companions.length}
+              companionsCount={extraCompanions}
               totalOverride={totalPrice}
               accounts={EVENT.paymentAccounts}
             />
