@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { CheckCircle, Download, ArrowRight, ArrowLeft, Loader2, GraduationCap, Minus, Plus, Users } from "lucide-react";
+import { CheckCircle, Download, ArrowRight, ArrowLeft, Loader2, GraduationCap, Minus, Plus, Users, Heart, Trash2 } from "lucide-react";
 import StepIndicator from "@/components/StepIndicator";
 import PaymentUpload from "@/components/PaymentUpload";
 import { publicSupabase as supabase } from "@/integrations/supabase/publicClient";
@@ -34,16 +34,23 @@ export const GraduationTicketForm: React.FC = () => {
   // عدد المرافقين الإضافيين فوق المرافقين المجانيين (من غير أسماء)
   const [extraCompanions, setExtraCompanions] = useState(0);
   const [shieldId, setShieldId] = useState<string>(EVENT.shields[0].id);
+  // تكريم أولياء الأمور: كل اسم بنوع الدرع بتاعه
+  const [honorees, setHonorees] = useState<{ name: string; shield: string }[]>([]);
   const [paymentScreenshot, setPaymentScreenshot] = useState<File | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [orderNumber, setOrderNumber] = useState<string | null>(null);
 
   const totalSteps = 3;
-  const stepLabels = ["بيانات الخريج", "المرافقون والدرع", "الدفع والإيصال"];
+  const stepLabels = ["بيانات الخريج", "المرافقون والإضافات", "الدفع والإيصال"];
   const companionsTotal = extraCompanions * EVENT.companionPrice;
   const attendees = 1 + EVENT.freeCompanions + extraCompanions;
   const shield = EVENT.shields.find((x) => x.id === shieldId) ?? EVENT.shields[0];
-  const totalPrice = EVENT.price + companionsTotal + shield.price;
+  const honorPrice = (id: string) => EVENT.parentHonorShields.find((x) => x.id === id)?.price ?? 0;
+  const honorLabel = (id: string) => EVENT.parentHonorShields.find((x) => x.id === id)?.label ?? "";
+  const honorsTotal = honorees.reduce((sum, h) => sum + honorPrice(h.shield), 0);
+  const totalPrice = EVENT.price + companionsTotal + shield.price + honorsTotal;
+  const updateHonoree = (i: number, patch: Partial<{ name: string; shield: string }>) =>
+    setHonorees((prev) => prev.map((h, k) => (k === i ? { ...h, ...patch } : h)));
   const set = (patch: Partial<FormData>) => setFormData((prev) => ({ ...prev, ...patch }));
 
   const canProceed = () => {
@@ -51,7 +58,7 @@ export const GraduationTicketForm: React.FC = () => {
       case 1:
         return formData.fullName.trim().length >= 4 && isValidPhone(formData.whatsapp) && formData.program !== "";
       case 2:
-        return true;
+        return honorees.every((h) => h.name.trim().length >= 3);
       case 3:
         return (
           formData.transactionNumber.trim() !== "" &&
@@ -137,6 +144,13 @@ export const GraduationTicketForm: React.FC = () => {
         { type: "program", value: formData.program, label: programLabel(formData.program) },
         { type: "trophy_type", value: shield.price > 0 ? `${shield.label} (+${shield.price}ج)` : shield.label },
         { type: "extra_companions_count", value: String(extraCompanions) },
+        ...honorees.map((h) => ({
+          type: "parent_honor",
+          name: h.name.trim(),
+          shield: honorLabel(h.shield),
+          price: honorPrice(h.shield),
+          value: `${h.name.trim()} (${honorLabel(h.shield)})`,
+        })),
       ];
 
       const { error: insertError } = await supabase.from("bookings").insert({
@@ -178,6 +192,7 @@ export const GraduationTicketForm: React.FC = () => {
     setFormData(emptyForm);
     setExtraCompanions(0);
     setShieldId(EVENT.shields[0].id);
+    setHonorees([]);
     setPaymentScreenshot(null);
     setOrderNumber(null);
   };
@@ -202,6 +217,9 @@ export const GraduationTicketForm: React.FC = () => {
               <Row label="رقم الواتساب:" value={<span className="font-mono" dir="ltr">{formData.whatsapp}</span>} />
               <Row label="البرنامج:" value={programLabel(formData.program)} />
               <Row label="الدرع:" value={shield.label} />
+              {honorees.map((h, i) => (
+                <Row key={i} label={`تكريم ${i + 1}:`} value={`${h.name} (${honorLabel(h.shield)})`} />
+              ))}
               <Row
                 label="الحضور:"
                 value={`الخريج + ${EVENT.freeCompanions} مرافقين مجانًا${extraCompanions > 0 ? ` + ${extraCompanions} إضافي` : ""} (${attendees} أفراد)`}
@@ -383,6 +401,92 @@ export const GraduationTicketForm: React.FC = () => {
 
             <hr className="border-border/40" />
 
+            {/* تكريم أولياء الأمور */}
+            <div className="space-y-3">
+              <div>
+                <h3 className="text-base font-bold text-foreground">تكريم أولياء الأمور (اختياري)</h3>
+                <p className="text-xs text-muted-foreground mt-1">
+                  إذا أردت تكريم أحد والديك أو كليهما في الحفل، فأضف الاسم واختر نوع الدرع.
+                </p>
+              </div>
+
+              {honorees.map((h, i) => (
+                <div key={i} className="rounded-2xl border border-border/70 bg-card p-4 space-y-3.5 animate-fade-in">
+                  <div className="flex items-center justify-between">
+                    <span className="flex items-center gap-2.5">
+                      <span className="w-7 h-7 rounded-full bg-primary/10 text-primary text-xs font-bold flex items-center justify-center">
+                        {i + 1}
+                      </span>
+                      <span className="text-sm font-bold">المكرَّم {i === 0 ? "الأول" : i === 1 ? "الثاني" : i + 1}</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setHonorees((prev) => prev.filter((_, k) => k !== i))}
+                      aria-label="حذف المكرَّم"
+                      className="w-8 h-8 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 flex items-center justify-center transition-colors"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="gform-label">
+                      الاسم المكتوب على الدرع <span className="text-destructive">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={h.name}
+                      onChange={(e) => updateHonoree(i, { name: e.target.value })}
+                      placeholder="مثال: والدي الأستاذ محمد علي"
+                      className="gform-input"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2.5">
+                    {EVENT.parentHonorShields.map((opt) => {
+                      const active = h.shield === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => updateHonoree(i, { shield: opt.id })}
+                          aria-pressed={active}
+                          className={`flex items-start gap-3 rounded-xl border p-3 text-right transition-all ${
+                            active
+                              ? "border-primary bg-primary/[0.04] ring-2 ring-primary/20"
+                              : "border-border/70 bg-background hover:border-primary/40"
+                          }`}
+                        >
+                          <span
+                            className={`mt-0.5 w-4 h-4 shrink-0 rounded-full border-2 flex items-center justify-center ${
+                              active ? "border-primary" : "border-muted-foreground/40"
+                            }`}
+                          >
+                            {active && <span className="w-2 h-2 rounded-full bg-primary" />}
+                          </span>
+                          <span className="flex-1 min-w-0">
+                            <span className="block text-sm font-bold text-foreground">{opt.label}</span>
+                            <span className="block text-xs font-semibold text-primary mt-0.5">{opt.price} جنيهًا</span>
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+
+              <button
+                type="button"
+                onClick={() => setHonorees((prev) => [...prev, { name: "", shield: EVENT.parentHonorShields[0].id }])}
+                className="w-full py-3 rounded-xl border border-dashed border-primary/40 bg-primary/[0.03] text-primary font-bold text-sm hover:bg-primary/10 hover:border-primary/60 transition-all flex items-center justify-center gap-2"
+              >
+                <Heart className="w-4 h-4" />
+                {honorees.length === 0 ? "إضافة تكريم لولي أمر" : "إضافة مكرَّم آخر"}
+              </button>
+            </div>
+
+            <hr className="border-border/40" />
+
             <div className="space-y-2.5">
               <div>
                 <h3 className="text-base font-bold text-foreground">درع التخرج</h3>
@@ -441,6 +545,12 @@ export const GraduationTicketForm: React.FC = () => {
                 <div className="flex justify-between text-muted-foreground">
                   <span>{shield.label}</span>
                   <span className="font-semibold text-foreground">{shield.price} ج</span>
+                </div>
+              )}
+              {honorees.length > 0 && (
+                <div className="flex justify-between text-muted-foreground">
+                  <span>تكريم أولياء الأمور ({honorees.length})</span>
+                  <span className="font-semibold text-foreground">{honorsTotal} ج</span>
                 </div>
               )}
               <div className="flex justify-between items-center pt-1.5 border-t border-border/60">

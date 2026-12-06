@@ -16,14 +16,20 @@ export const EVENT = {
     { id: "standard", label: "درع قطيفة", note: "مع تذكرة الخريج", price: 0 },
     { id: "crystal", label: "درع كريستال", note: "ترقية للدرع", price: 90 },
   ],
+  // تكريم أولياء الأمور: إضافة اختيارية، كل اسم بدرع وسعره
+  parentHonorShields: [
+    { id: "velvet", label: "درع قطيفة", price: 100 },
+    { id: "crystal", label: "درع كريستال", price: 200 },
+  ],
   // البرنامج اللي الخريج خلّصه -- بيختار واحد
   programs: [
     { id: "sped_tanta", label: "منحة التربية الخاصة", provider: "جامعة طنطا" },
     { id: "sped_tadamon", label: "منحة التربية الخاصة", provider: "وزارة التضامن" },
     { id: "sped_ain_shams", label: "منحة التربية الخاصة", provider: "جامعة عين شمس" },
     { id: "clinical_psych", label: "علم النفس الإكلينيكي", provider: "" },
-    // ناس مسجلة في البرنامجين مع بعض
-    { id: "sped_and_clinical", label: "التربية الخاصة + علم النفس الإكلينيكي", provider: "مسجَّل في البرنامجين" },
+    // ناس مسجلة في التربية الخاصة والإكلينيكي مع بعض
+    { id: "sped_tanta_clinical", label: "التربية الخاصة + علم النفس الإكلينيكي", provider: "جامعة طنطا" },
+    { id: "sped_ain_shams_clinical", label: "التربية الخاصة + علم النفس الإكلينيكي", provider: "جامعة عين شمس" },
   ],
   // الشعارات اللي فوق الصفحة (بالترتيب من اليمين للشمال)
   logos: [

@@ -380,6 +380,7 @@ export const MyBooking: React.FC = () => {
                 const studentPhoto = details.find((d: any) => d.type === "student_photo")?.value;
                 const addons = details.find((d: any) => d.type === "addons")?.value;
                 const program = details.find((d: any) => d.type === "program")?.value;
+                const honors = details.filter((d: any) => d.type === "parent_honor");
                 const tripCompanions = details.filter((d: any) => d.type === "companion");
 
                 return (
@@ -547,6 +548,19 @@ export const MyBooking: React.FC = () => {
                                   <span className="text-slate-400 font-normal mr-1.5">
                                     ({1 + EVENT.freeCompanions + extraCompanions} أفراد)
                                   </span>
+                                </span>
+                              </div>
+                            )}
+
+                            {isTrip && honors.length > 0 && (
+                              <div className="flex items-start justify-between gap-3 px-4 py-3">
+                                <span className="text-slate-500 font-medium text-xs sm:text-sm shrink-0">تكريم أولياء الأمور</span>
+                                <span className="font-bold text-slate-800 text-xs sm:text-sm text-left">
+                                  {honors.map((h: any, i: number) => (
+                                    <span key={i} className="block">
+                                      {h.name} <span className="text-slate-500 font-medium">({h.shield})</span>
+                                    </span>
+                                  ))}
                                 </span>
                               </div>
                             )}

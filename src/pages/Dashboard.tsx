@@ -787,6 +787,7 @@ const Dashboard = () => {
       "مرافقون مجانًا",
       "مرافقون إضافيون",
       "إجمالي الأفراد",
+      "تكريم أولياء الأمور",
       "المبلغ (ج.م)",
       "وسيلة الدفع",
       "رقم المعاملة",
@@ -804,6 +805,10 @@ const Dashboard = () => {
       const program = programLabel(details.find((d: any) => d.type === "program")?.value);
       const shieldType = details.find((d: any) => d.type === "trophy_type")?.value || "درع قطيفة";
       const extra = Number(details.find((d: any) => d.type === "extra_companions_count")?.value) || 0;
+      const honors = details
+        .filter((d: any) => d.type === "parent_honor")
+        .map((d: any) => `${d.name} (${d.shield})`)
+        .join(" - ");
       const orderStatus = b.status === "approved" ? "موافق" : b.status === "rejected" ? "مرفوض" : "قيد الانتظار";
       const createdAtFormatted = new Date(b.created_at).toLocaleString("ar-EG", {
         timeZone: "Africa/Cairo",
@@ -816,7 +821,7 @@ const Dashboard = () => {
       });
       return [
         i + 1, esc(b.order_number), esc(b.customer_name), `"\t${b.customer_phone || ""}"`,
-        esc(program), esc(shieldType), EVENT.freeCompanions, extra, 1 + EVENT.freeCompanions + extra, b.total_price,
+        esc(program), esc(shieldType), EVENT.freeCompanions, extra, 1 + EVENT.freeCompanions + extra, esc(honors || "-"), b.total_price,
         esc(paymentMethodLabels[b.payment_method] || b.payment_method),
         `"\t${b.transaction_number || ""}"`,
         esc(b.sender_name || b.sender_phone || "-"),
@@ -974,6 +979,13 @@ const Dashboard = () => {
         {isTrip && (
           <>
             {get("program") && <span className={badge("info")}>{programLabel(get("program"))}</span>}
+            {details
+              .filter((d: any) => d.type === "parent_honor")
+              .map((d: any, i: number) => (
+                <div key={i} className="leading-tight">
+                  <span className={badge("magic")}>تكريم</span> {d.name} <span className="text-[#8a8a8a]">({d.shield})</span>
+                </div>
+              ))}
             <div>
               <span className={badge("neutral")}>
                 {1 + booking.companion_tickets} أفراد{Number(extraCompanions) > 0 ? ` (${extraCompanions} إضافي)` : ""}
