@@ -22,6 +22,8 @@ export const EVENT = {
     { id: "sped_tadamon", label: "منحة التربية الخاصة", provider: "وزارة التضامن" },
     { id: "sped_ain_shams", label: "منحة التربية الخاصة", provider: "جامعة عين شمس" },
     { id: "clinical_psych", label: "علم النفس الإكلينيكي", provider: "" },
+    // ناس مسجلة في البرنامجين مع بعض
+    { id: "sped_and_clinical", label: "التربية الخاصة + علم النفس الإكلينيكي", provider: "مسجَّل في البرنامجين" },
   ],
   // الشعارات اللي فوق الصفحة (بالترتيب من اليمين للشمال)
   logos: [
