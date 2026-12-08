@@ -40,8 +40,8 @@ export const EVENT = {
   contactPhones: ["01002894329", "01013678592"],
   // رقم التحويل -- نفس الرقم لإنستاباي وفودافون كاش
   paymentAccounts: {
-    instapay: { number: "01002894329", holderName: "" },
-    vodafone: { number: "01002894329", holderName: "" },
+    instapay: { number: "01022526538", holderName: "" },
+    vodafone: { number: "01022526538", holderName: "" },
   },
   // عمود batch في الداتابيز بيفصل كل إيفنت عن التاني في اللوحة
   batch: 4001,
