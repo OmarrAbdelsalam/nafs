@@ -780,6 +780,7 @@ const Dashboard = () => {
     const headers = [
       "م",
       "رقم الحجز",
+      "نوع الطلب",
       "اسم الخريج",
       "رقم الموبايل",
       "البرنامج",
@@ -803,7 +804,13 @@ const Dashboard = () => {
     const rows = sortedBookings.map((b, i) => {
       const details = Array.isArray(b.companions_details) ? b.companions_details : [];
       const program = programLabel(details.find((d: any) => d.type === "program")?.value);
-      const shieldType = details.find((d: any) => d.type === "trophy_type")?.value || "درع قطيفة";
+      const isAddonRow = b.selected_package === EVENT.addonPackage;
+      const addonFor = details.find((d: any) => d.type === "addon_for")?.value || "";
+      const shieldType = isAddonRow
+        ? details.find((d: any) => d.type === "shield_upgrade")
+          ? "ترقية إلى كريستال"
+          : "-"
+        : details.find((d: any) => d.type === "trophy_type")?.value || "درع قطيفة";
       const extra = Number(details.find((d: any) => d.type === "extra_companions_count")?.value) || 0;
       const honors = details
         .filter((d: any) => d.type === "parent_honor")
@@ -820,8 +827,9 @@ const Dashboard = () => {
         hour12: true,
       });
       return [
-        i + 1, esc(b.order_number), esc(b.customer_name), `"\t${b.customer_phone || ""}"`,
-        esc(program), esc(shieldType), EVENT.freeCompanions, extra, 1 + EVENT.freeCompanions + extra, esc(honors || "-"), b.total_price,
+        i + 1, esc(b.order_number), esc(isAddonRow ? `إضافات على ${addonFor}` : "حجز"), esc(b.customer_name), `"\t${b.customer_phone || ""}"`,
+        esc(program), esc(shieldType), isAddonRow ? 0 : EVENT.freeCompanions, extra,
+        isAddonRow ? extra : 1 + EVENT.freeCompanions + extra, esc(honors || "-"), b.total_price,
         esc(paymentMethodLabels[b.payment_method] || b.payment_method),
         `"\t${b.transaction_number || ""}"`,
         esc(b.sender_name || b.sender_phone || "-"),
@@ -940,7 +948,7 @@ const Dashboard = () => {
   };
 
   const packageLabel = (pkg: string) =>
-    pkg === EVENT.selectedPackage ? EVENT.title : pkg === LFD_EVENT.selectedPackage ? LFD_EVENT.title : pkg === "graduation_2026" ? "حفلة تخرج 2026" : pkg || "حفلة تخرج";
+    pkg === EVENT.selectedPackage ? EVENT.title : pkg === EVENT.addonPackage ? "إضافات على حجز" : pkg === LFD_EVENT.selectedPackage ? LFD_EVENT.title : pkg === "graduation_2026" ? "حفلة تخرج 2026" : pkg || "حفلة تخرج";
 
   const renderDetails = (booking: Booking) => {
     const details = Array.isArray(booking.companions_details) ? (booking.companions_details as any[]) : [];
@@ -962,6 +970,7 @@ const Dashboard = () => {
     const studentPhoto = get("student_photo");
     const addons = get("addons");
     const tripCompanions = details.filter((d: any) => d.type === "companion");
+    const isAddon = booking.selected_package === EVENT.addonPackage;
     const isTrip = booking.selected_package === EVENT.selectedPackage;
 
     return (
@@ -975,6 +984,21 @@ const Dashboard = () => {
               className="w-11 h-11 rounded-lg object-cover ring-1 ring-black/10 hover:ring-primary/40"
             />
           </button>
+        )}
+        {isAddon && (
+          <>
+            <span className={badge("magic")}>إضافات على حجز {get("addon_for")}</span>
+            {get("program") && <div><span className={badge("info")}>{programLabel(get("program"))}</span></div>}
+            {get("shield_upgrade") && <div>ترقية الدرع إلى كريستال</div>}
+            {Number(extraCompanions) > 0 && <div>مرافقون إضافيون: {extraCompanions}</div>}
+            {details
+              .filter((d: any) => d.type === "parent_honor")
+              .map((d: any, i: number) => (
+                <div key={i} className="leading-tight">
+                  <span className={badge("magic")}>تكريم</span> {d.name} <span className="text-[#8a8a8a]">({d.shield})</span>
+                </div>
+              ))}
+          </>
         )}
         {isTrip && (
           <>

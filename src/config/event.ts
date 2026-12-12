@@ -47,6 +47,9 @@ export const EVENT = {
   batch: 4001,
   selectedPackage: "nafs_graduation",
   orderPrefix: "NFS",
+  // طلبات الإضافات بعد الحجز (ترقية الدرع / مرافقين / تكريم) بتتسجل كطلب منفصل مربوط برقم الحجز
+  addonPackage: "nafs_graduation_addon",
+  addonOrderPrefix: "NFA",
 } as const;
 
 export const programLabel = (id: string | null | undefined) => {

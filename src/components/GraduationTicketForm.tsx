@@ -4,6 +4,7 @@ import StepIndicator from "@/components/StepIndicator";
 import PaymentUpload from "@/components/PaymentUpload";
 import { publicSupabase as supabase } from "@/integrations/supabase/publicClient";
 import { toast } from "sonner";
+import { Link } from "react-router-dom";
 import { EVENT, programLabel } from "@/config/event";
 
 interface FormData {
@@ -289,6 +290,17 @@ export const GraduationTicketForm: React.FC = () => {
               جنيهًا — تذكرة الخريج، وتشمل {EVENT.freeCompanions === 2 ? "مرافقَين اثنين" : `${EVENT.freeCompanions} مرافقين`} مجانًا
             </span>
           </div>
+
+          <Link
+            to="/extras"
+            className="group flex items-center justify-between gap-3 rounded-2xl border border-primary/20 bg-primary/[0.04] px-4 py-3 hover:bg-primary/[0.07] transition-colors"
+          >
+            <span>
+              <span className="block text-sm font-bold text-foreground">حجزت بالفعل؟</span>
+              <span className="block text-xs text-muted-foreground mt-0.5">رقِّ درعك إلى كريستال، أو أضف مرافقين، أو كرِّم أهلك</span>
+            </span>
+            <ArrowLeft className="w-4 h-4 text-primary shrink-0 transition-transform group-hover:-translate-x-0.5" />
+          </Link>
         </div>
 
         <div className="sticky top-0 z-30 bg-background/95 backdrop-blur-md py-3.5 px-0 border-b border-border/50 transition-all">

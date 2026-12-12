@@ -10,6 +10,7 @@ import WaitingList from "./pages/WaitingList";
 import Home from "./pages/Home";
 import CapacityReached from "./pages/CapacityReached";
 import MyBooking from "./pages/MyBooking";
+import Extras from "./pages/Extras";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -27,6 +28,8 @@ const App = () => (
           <Route path="/semi-senior" element={<Index defaultBatchType="Semi-Senior" />} />
           <Route path="/waiting-list" element={<WaitingList />} />
           <Route path="/my-booking" element={<MyBooking />} />
+          <Route path="/extras" element={<Extras />} />
+          <Route path="/addons" element={<Extras />} />
           <Route path="/status" element={<MyBooking />} />
           <Route path="/inquiry" element={<MyBooking />} />
           <Route path="/grads" element={<Grads />} />

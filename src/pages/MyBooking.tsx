@@ -360,7 +360,8 @@ export const MyBooking: React.FC = () => {
             {/* Case 1: Found Bookings */}
             {bookings.length > 0 ? (
               bookings.map((booking) => {
-                const isTrip = booking.selected_package === EVENT.selectedPackage;
+                const isAddonOrder = booking.selected_package === EVENT.addonPackage;
+                const isTrip = booking.selected_package === EVENT.selectedPackage || isAddonOrder;
                 const isLfdBooking = booking.selected_package === LFD_EVENT.selectedPackage;
                 // isLfd = أي إيفنت غير حفلة التخرج (مفيهوش تابات الميديا ولا الوشاح)
                 const isLfd = isTrip || isLfdBooking;
@@ -539,7 +540,24 @@ export const MyBooking: React.FC = () => {
                               </div>
                             )}
 
-                            {isTrip && (
+                            {isAddonOrder && (
+                              <div className="flex items-start justify-between gap-3 px-4 py-3">
+                                <span className="text-slate-500 font-medium text-xs sm:text-sm shrink-0">إضافات على حجز</span>
+                                <span className="font-bold text-slate-800 text-xs sm:text-sm text-left">
+                                  <span className="font-mono block">
+                                    {details.find((d: any) => d.type === "addon_for")?.value}
+                                  </span>
+                                  {details.some((d: any) => d.type === "shield_upgrade") && (
+                                    <span className="block text-slate-500 font-medium mt-0.5">ترقية الدرع إلى كريستال</span>
+                                  )}
+                                  {extraCompanions > 0 && (
+                                    <span className="block text-slate-500 font-medium mt-0.5">{extraCompanions} مرافق إضافي</span>
+                                  )}
+                                </span>
+                              </div>
+                            )}
+
+                            {isTrip && !isAddonOrder && (
                               <div className="flex items-start justify-between gap-3 px-4 py-3">
                                 <span className="text-slate-500 font-medium text-xs sm:text-sm shrink-0">الحضور</span>
                                 <span className="font-bold text-slate-800 text-xs sm:text-sm text-left">
