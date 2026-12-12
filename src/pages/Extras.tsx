@@ -66,10 +66,10 @@ const savePhone = (v: string | null) => {
 
 const statusMeta = (status: string) =>
   status === "approved"
-    ? { label: "مؤكَّد", cls: "bg-emerald-50 text-emerald-700 border-emerald-200", Icon: CheckCircle }
+    ? { label: "مؤكَّد", cls: "bg-primary/10 text-primary border-primary/20", Icon: CheckCircle }
     : status === "rejected"
-      ? { label: "مرفوض", cls: "bg-red-50 text-red-700 border-red-200", Icon: XCircle }
-      : { label: "قيد المراجعة", cls: "bg-amber-50 text-amber-700 border-amber-200", Icon: Clock };
+      ? { label: "مرفوض", cls: "bg-destructive/10 text-destructive border-destructive/20", Icon: XCircle }
+      : { label: "قيد المراجعة", cls: "bg-accent/15 text-[#8a5f00] border-accent/40", Icon: Clock };
 
 const StatusBadge = ({ status }: { status: string }) => {
   const m = statusMeta(status);
@@ -131,6 +131,8 @@ const Extras: React.FC = () => {
   const [screenshot, setScreenshot] = useState<File | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [orderNumber, setOrderNumber] = useState("");
+  // وضع قائمة الانتظار بيقفل أي طلب جديد من الداتابيز (حتى الإضافات)، فبنعرف المستخدم من الأول
+  const [closed, setClosed] = useState(false);
 
   // الحالة الحالية للحجز بعد حساب أي إضافات سابقة (مش مرفوضة)
   const current = useMemo(() => {
@@ -172,7 +174,7 @@ const Extras: React.FC = () => {
   ].filter(Boolean) as { label: string; amount: number }[];
   const total = lines.reduce((s, l) => s + l.amount, 0);
   const honoreesValid = honorees.every((h) => h.name.trim().length >= 3);
-  const canCheckout = total > 0 && honoreesValid;
+  const canCheckout = total > 0 && honoreesValid && !closed;
   const canPay =
     payment.transactionNumber.trim() !== "" &&
     (paymentMethod === "instapay" ? payment.senderName.trim() !== "" : payment.senderPhone.length === 11) &&
@@ -222,6 +224,15 @@ const Extras: React.FC = () => {
       setSearching(false);
     }
   };
+
+  useEffect(() => {
+    supabase
+      .from("app_settings")
+      .select("homepage_mode")
+      .eq("id", "main")
+      .maybeSingle()
+      .then(({ data }) => setClosed(data?.homepage_mode === "waiting"));
+  }, []);
 
   // لو الرقم محفوظ من زيارة قبل كده، نجيب الحجز على طول
   useEffect(() => {
@@ -367,7 +378,7 @@ const Extras: React.FC = () => {
               </div>
               <span
                 className={`shrink-0 text-[11px] font-bold rounded-full px-2.5 py-1 ${
-                  booking.status === "approved" ? "bg-emerald-400/20 text-emerald-100" : "bg-white/15 text-white"
+                  booking.status === "approved" ? "bg-white/20 text-white" : "bg-accent/25 text-white"
                 }`}
               >
                 {booking.status === "approved" ? "مؤكَّد" : "قيد المراجعة"}
@@ -410,7 +421,7 @@ const Extras: React.FC = () => {
                 <dd className="font-semibold text-left">
                   {current.extra === 0 ? "لا يوجد" : `${current.extra} مرافق`}
                   {current.pendingExtra > 0 && (
-                    <span className="block text-xs text-amber-700 font-medium mt-0.5">
+                    <span className="block text-xs text-[#8a5f00] font-medium mt-0.5">
                       منهم {current.pendingExtra} قيد المراجعة
                     </span>
                   )}
@@ -421,7 +432,7 @@ const Extras: React.FC = () => {
                 <dd className="font-semibold text-left">
                   {current.hasCrystal ? "درع كريستال" : "درع قطيفة"}
                   {current.crystalPending && (
-                    <span className="block text-xs text-amber-700 font-medium mt-0.5">الترقية قيد المراجعة</span>
+                    <span className="block text-xs text-[#8a5f00] font-medium mt-0.5">الترقية قيد المراجعة</span>
                   )}
                 </dd>
               </div>
@@ -472,6 +483,13 @@ const Extras: React.FC = () => {
           </section>
         )}
 
+        {closed && (stage === "choose" || stage === "pay") && (
+          <div className="rounded-2xl border border-accent/40 bg-accent/10 px-4 py-3 text-sm text-[#6b4a00] flex items-start gap-2.5">
+            <Clock className="w-4 h-4 mt-0.5 shrink-0" />
+            <span>طلب الإضافات متوقف مؤقتًا، ويمكنك متابعة وضعك الحالي فقط. جرّب لاحقًا.</span>
+          </div>
+        )}
+
         {stage === "choose" && current && (
           <div className="flex items-center gap-3 pt-1">
             <span className="h-px flex-1 bg-border" />
@@ -487,9 +505,11 @@ const Extras: React.FC = () => {
             <section className="space-y-2.5">
               <h3 className="text-base font-bold text-foreground">درع التخرج</h3>
               {current.hasCrystal ? (
-                <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 flex items-center gap-3 text-sm">
-                  <CheckCircle className="w-5 h-5 text-emerald-600 shrink-0" />
-                  <span className="text-emerald-900 font-semibold">درعك كريستال بالفعل.</span>
+                <div className="rounded-2xl border border-primary/20 bg-primary/[0.04] p-4 flex items-center gap-3 text-sm">
+                  <CheckCircle className="w-5 h-5 text-primary shrink-0" />
+                  <span className="text-foreground font-semibold">
+                    {current.crystalPending ? "طلبت ترقية الدرع إلى كريستال، وهي قيد المراجعة." : "درعك كريستال بالفعل."}
+                  </span>
                 </div>
               ) : (
                 <button
@@ -737,6 +757,14 @@ const Extras: React.FC = () => {
             </div>
           </div>
         )}
+        <footer className="pt-6">
+          <div className="border-t border-primary/15 bg-gradient-to-b from-primary/[0.05] to-transparent rounded-t-3xl px-6 pt-10 pb-10 text-center">
+            <p className="text-[11px] font-bold tracking-[0.2em] text-primary/70">تنظيم وإدارة</p>
+            <img src="/evora-logo.png" alt="Evora Events" className="mx-auto mt-4 h-16 sm:h-20 w-auto object-contain" />
+            <div className="mx-auto mt-7 mb-5 h-px w-16 bg-primary/20" />
+            <p className="text-xs text-muted-foreground">© {new Date().getFullYear()} Evora Events. جميع الحقوق محفوظة.</p>
+          </div>
+        </footer>
       </div>
 
       {/* شريط الإجمالي الثابت أسفل الشاشة */}
@@ -759,14 +787,14 @@ const Extras: React.FC = () => {
                 disabled={!canCheckout}
                 className="h-12 px-6 rounded-2xl bg-primary text-white font-bold text-sm hover:bg-primary/90 transition disabled:opacity-50 flex items-center gap-2"
               >
-                {total === 0 ? "اختر إضافة" : honoreesValid ? "متابعة للدفع" : "اكتب اسم المكرَّم"}
+                {closed ? "متوقف مؤقتًا" : total === 0 ? "اختر إضافة" : honoreesValid ? "متابعة للدفع" : "اكتب اسم المكرَّم"}
                 <ArrowLeft className="w-4 h-4" />
               </button>
             ) : (
               <button
                 type="button"
                 onClick={submit}
-                disabled={!canPay || submitting}
+                disabled={!canPay || submitting || closed}
                 className="h-12 px-6 rounded-2xl bg-primary text-white font-bold text-sm hover:bg-primary/90 transition disabled:opacity-50 flex items-center gap-2"
               >
                 {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}
