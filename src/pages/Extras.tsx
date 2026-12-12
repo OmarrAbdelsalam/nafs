@@ -70,9 +70,11 @@ const statusMeta = (status: string) =>
     ? { label: "مؤكَّد", cls: "bg-primary/10 text-primary border-primary/20", Icon: CheckCircle }
     : status === "rejected"
       ? { label: "مرفوض", cls: "bg-destructive/10 text-destructive border-destructive/20", Icon: XCircle }
-      : { label: "قيد المراجعة", cls: "bg-accent/15 text-[#8a5f00] border-accent/40", Icon: Clock };
+      : { label: "", cls: "", Icon: Clock };
 
 const StatusBadge = ({ status }: { status: string }) => {
+  // الطلبات اللي لسه بتتراجع مابنعرضلهاش أي شارة
+  if (status !== "approved" && status !== "rejected") return null;
   const m = statusMeta(status);
   return (
     <span className={`inline-flex items-center gap-1 text-[11px] font-bold rounded-full border px-2 py-0.5 ${m.cls}`}>
@@ -413,21 +415,13 @@ const Extras: React.FC = () => {
                     <dt className="text-muted-foreground shrink-0">المرافقون الإضافيون</dt>
                     <dd className="font-semibold text-left">
                       {current.extra === 0 ? "لا يوجد" : `${current.extra} مرافق`}
-                      {current.pendingExtra > 0 && (
-                        <span className="block text-xs text-[#8a5f00] font-medium mt-0.5">
-                          منهم {current.pendingExtra} قيد المراجعة
-                        </span>
-                      )}
-                    </dd>
+                        </dd>
                   </div>
                   <div className="flex items-start justify-between gap-3 px-5 py-3">
                     <dt className="text-muted-foreground shrink-0">درع التخرج</dt>
                     <dd className="font-semibold text-left">
                       {current.hasCrystal ? "درع كريستال" : "درع قطيفة"}
-                      {current.crystalPending && (
-                        <span className="block text-xs text-[#8a5f00] font-medium mt-0.5">الترقية قيد المراجعة</span>
-                      )}
-                    </dd>
+                        </dd>
                   </div>
                   <div className="flex items-start justify-between gap-3 px-5 py-3">
                     <dt className="text-muted-foreground shrink-0">تكريم أولياء الأمور</dt>
