@@ -1,10 +1,11 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowLeft,
   ArrowRight,
   CheckCircle,
   Clock,
+  XCircle,
   Gem,
   Heart,
   Loader2,
@@ -45,6 +46,52 @@ const getDetail = (b: BookingRow, t: string) => detailsOf(b).find((d) => d.type 
 
 const CRYSTAL = EVENT.shields.find((s) => s.price > 0)!;
 
+// الرقم بيتحفظ على نفس الجهاز عشان لما يرجع للصفحة يلاقي حجزه على طول
+const PHONE_KEY = "nafs_extras_phone";
+const readSavedPhone = () => {
+  try {
+    return localStorage.getItem(PHONE_KEY) || "";
+  } catch {
+    return "";
+  }
+};
+const savePhone = (v: string | null) => {
+  try {
+    if (v) localStorage.setItem(PHONE_KEY, v);
+    else localStorage.removeItem(PHONE_KEY);
+  } catch {
+    /* التخزين مقفول (وضع خاص) -- مش مشكلة */
+  }
+};
+
+const statusMeta = (status: string) =>
+  status === "approved"
+    ? { label: "مؤكَّد", cls: "bg-emerald-50 text-emerald-700 border-emerald-200", Icon: CheckCircle }
+    : status === "rejected"
+      ? { label: "مرفوض", cls: "bg-red-50 text-red-700 border-red-200", Icon: XCircle }
+      : { label: "قيد المراجعة", cls: "bg-amber-50 text-amber-700 border-amber-200", Icon: Clock };
+
+const StatusBadge = ({ status }: { status: string }) => {
+  const m = statusMeta(status);
+  return (
+    <span className={`inline-flex items-center gap-1 text-[11px] font-bold rounded-full border px-2 py-0.5 ${m.cls}`}>
+      <m.Icon className="w-3 h-3" />
+      {m.label}
+    </span>
+  );
+};
+
+const addonItems = (b: BookingRow): string[] => {
+  const items: string[] = [];
+  if (getDetail(b, "shield_upgrade")) items.push("ترقية الدرع إلى كريستال");
+  const extra = Number(getDetail(b, "extra_companions_count")) || 0;
+  if (extra > 0) items.push(`${extra} مرافق إضافي`);
+  detailsOf(b)
+    .filter((d) => d.type === "parent_honor")
+    .forEach((d) => items.push(`تكريم ${d.name} (${d.shield})`));
+  return items;
+};
+
 // بنصغّر صورة الإيصال قبل الرفع عشان الرفع مايبقاش بطيء من الموبايل
 const compressImage = async (file: File): Promise<File> => {
   if (!file.type.startsWith("image/") || file.type === "image/gif" || file.size < 400 * 1024) return file;
@@ -65,11 +112,13 @@ const compressImage = async (file: File): Promise<File> => {
 
 const Extras: React.FC = () => {
   const [stage, setStage] = useState<Stage>("lookup");
-  const [phone, setPhone] = useState("");
+  const [phone, setPhone] = useState(readSavedPhone);
   const [searching, setSearching] = useState(false);
   const [lookupError, setLookupError] = useState("");
   const [booking, setBooking] = useState<BookingRow | null>(null);
-  const [previousAddons, setPreviousAddons] = useState<BookingRow[]>([]);
+  // كل طلبات الإضافات على الحجز (حتى المرفوضة، عشان تظهر في السجل)
+  const [addonHistory, setAddonHistory] = useState<BookingRow[]>([]);
+  const previousAddons = useMemo(() => addonHistory.filter((b) => b.status !== "rejected"), [addonHistory]);
 
   // اختيارات الإضافات
   const [upgradeShield, setUpgradeShield] = useState(false);
@@ -92,7 +141,19 @@ const Extras: React.FC = () => {
     const hasCrystal =
       (getDetail(booking, "trophy_type") || "").includes("كريستال") ||
       previousAddons.some((b) => !!getDetail(b, "shield_upgrade"));
-    return { honors, extra, hasCrystal, attendees: 1 + EVENT.freeCompanions + extra };
+    const pendingExtra = previousAddons
+      .filter((b) => b.status === "pending")
+      .reduce((sum, b) => sum + (Number(getDetail(b, "extra_companions_count")) || 0), 0);
+    const crystalPending =
+      !(getDetail(booking, "trophy_type") || "").includes("كريستال") &&
+      previousAddons.some((b) => !!getDetail(b, "shield_upgrade")) &&
+      !previousAddons.some((b) => !!getDetail(b, "shield_upgrade") && b.status === "approved");
+    const honorRows = all.flatMap((b) =>
+      detailsOf(b)
+        .filter((d) => d.type === "parent_honor")
+        .map((d) => ({ name: d.name, shield: d.shield, status: b.status }))
+    );
+    return { honors, honorRows, extra, pendingExtra, hasCrystal, crystalPending, attendees: 1 + EVENT.freeCompanions + extra };
   }, [booking, previousAddons]);
 
   const honorPrice = (id: string) => EVENT.parentHonorShields.find((x) => x.id === id)?.price ?? 0;
@@ -145,14 +206,12 @@ const Extras: React.FC = () => {
         return;
       }
       setBooking(active);
-      setPreviousAddons(
-        rows.filter(
-          (b) =>
-            b.selected_package === EVENT.addonPackage &&
-            b.status !== "rejected" &&
-            getDetail(b, "addon_for") === active.order_number
-        )
+      setAddonHistory(
+        rows
+          .filter((b) => b.selected_package === EVENT.addonPackage && getDetail(b, "addon_for") === active.order_number)
+          .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
       );
+      savePhone(phone);
       resetSelections();
       setStage("choose");
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -163,6 +222,12 @@ const Extras: React.FC = () => {
       setSearching(false);
     }
   };
+
+  // لو الرقم محفوظ من زيارة قبل كده، نجيب الحجز على طول
+  useEffect(() => {
+    if (isValidPhone(phone)) lookup();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const submit = async () => {
     if (!booking || !screenshot || !canPay || !canCheckout) return;
@@ -323,12 +388,95 @@ const Extras: React.FC = () => {
               </div>
             </div>
             <p className="text-[11px] text-white/60 mt-3 font-mono">{booking.order_number}</p>
-            {previousAddons.some((b) => b.status === "pending") && (
-              <p className="mt-3 text-xs bg-white/10 rounded-xl px-3 py-2 flex items-center gap-2">
-                <Clock className="w-3.5 h-3.5 shrink-0" />
-                لديك طلب إضافات سابق قيد المراجعة، وهو محسوب في الأرقام أعلاه.
-              </p>
+          </div>
+        )}
+
+        {/* وضعك الحالي + سجل الإضافات */}
+        {booking && current && stage === "choose" && (
+          <section className="rounded-3xl border border-border/70 bg-card overflow-hidden animate-fade-in">
+            <div className="px-5 pt-4 pb-3 flex items-center justify-between gap-3">
+              <h3 className="text-base font-bold text-foreground">وضعك الحالي</h3>
+              <StatusBadge status={booking.status} />
+            </div>
+            <dl className="divide-y divide-border/60 text-sm">
+              <div className="flex items-start justify-between gap-3 px-5 py-3">
+                <dt className="text-muted-foreground shrink-0">التذكرة</dt>
+                <dd className="font-semibold text-left">
+                  تذكرة الخريج + {EVENT.freeCompanions} مرافقين مجانًا
+                </dd>
+              </div>
+              <div className="flex items-start justify-between gap-3 px-5 py-3">
+                <dt className="text-muted-foreground shrink-0">المرافقون الإضافيون</dt>
+                <dd className="font-semibold text-left">
+                  {current.extra === 0 ? "لا يوجد" : `${current.extra} مرافق`}
+                  {current.pendingExtra > 0 && (
+                    <span className="block text-xs text-amber-700 font-medium mt-0.5">
+                      منهم {current.pendingExtra} قيد المراجعة
+                    </span>
+                  )}
+                </dd>
+              </div>
+              <div className="flex items-start justify-between gap-3 px-5 py-3">
+                <dt className="text-muted-foreground shrink-0">درع التخرج</dt>
+                <dd className="font-semibold text-left">
+                  {current.hasCrystal ? "درع كريستال" : "درع قطيفة"}
+                  {current.crystalPending && (
+                    <span className="block text-xs text-amber-700 font-medium mt-0.5">الترقية قيد المراجعة</span>
+                  )}
+                </dd>
+              </div>
+              <div className="flex items-start justify-between gap-3 px-5 py-3">
+                <dt className="text-muted-foreground shrink-0">تكريم أولياء الأمور</dt>
+                <dd className="font-semibold text-left space-y-1">
+                  {current.honorRows.length === 0
+                    ? "لا يوجد"
+                    : current.honorRows.map((h, i) => (
+                        <span key={i} className="flex items-center justify-end gap-2">
+                          <span>
+                            {h.name} <span className="text-muted-foreground font-medium">({h.shield})</span>
+                          </span>
+                          {h.status !== "approved" && <StatusBadge status={h.status} />}
+                        </span>
+                      ))}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-3 px-5 py-3 bg-muted/30">
+                <dt className="text-muted-foreground">إجمالي الحضور</dt>
+                <dd className="font-black text-primary">{current.attendees} أفراد</dd>
+              </div>
+            </dl>
+
+            {addonHistory.length > 0 && (
+              <div className="border-t border-border/60 px-5 py-4 space-y-2.5">
+                <h4 className="text-sm font-bold text-foreground">طلبات الإضافات السابقة</h4>
+                {addonHistory.map((b) => (
+                  <div key={b.id} className="rounded-2xl border border-border/60 bg-background px-3.5 py-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-mono text-muted-foreground">{b.order_number}</span>
+                      <StatusBadge status={b.status} />
+                    </div>
+                    <p className={`text-sm mt-1.5 ${b.status === "rejected" ? "line-through text-muted-foreground" : "text-foreground"}`}>
+                      {addonItems(b).join("، ")}
+                    </p>
+                    <div className="flex items-center justify-between mt-1.5 text-xs text-muted-foreground">
+                      <span>{new Date(b.created_at).toLocaleDateString("ar-EG", { day: "numeric", month: "long" })}</span>
+                      <span className="font-bold text-foreground">{Number(b.total_price)} ج</span>
+                    </div>
+                  </div>
+                ))}
+                {addonHistory.some((b) => b.status === "rejected") && (
+                  <p className="text-xs text-muted-foreground">الطلبات المرفوضة غير محسوبة في وضعك الحالي، ويمكنك طلبها من جديد.</p>
+                )}
+              </div>
             )}
+          </section>
+        )}
+
+        {stage === "choose" && current && (
+          <div className="flex items-center gap-3 pt-1">
+            <span className="h-px flex-1 bg-border" />
+            <span className="text-sm font-bold text-foreground">المتاح لك الآن</span>
+            <span className="h-px flex-1 bg-border" />
           </div>
         )}
 
@@ -498,6 +646,9 @@ const Extras: React.FC = () => {
               onClick={() => {
                 setStage("lookup");
                 setBooking(null);
+                setAddonHistory([]);
+                setPhone("");
+                savePhone(null);
               }}
               className="text-xs font-bold text-muted-foreground hover:text-foreground flex items-center gap-1.5"
             >
