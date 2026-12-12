@@ -6,6 +6,7 @@ import {
   CheckCircle,
   Clock,
   XCircle,
+  ChevronDown,
   Gem,
   Heart,
   Loader2,
@@ -133,6 +134,8 @@ const Extras: React.FC = () => {
   const [orderNumber, setOrderNumber] = useState("");
   // وضع قائمة الانتظار بيقفل أي طلب جديد من الداتابيز (حتى الإضافات)، فبنعرف المستخدم من الأول
   const [closed, setClosed] = useState(false);
+  // ملخص الحجز مقفول افتراضياً (زي ملخص الطلب في Shopify) عشان الإضافات تبان فوق
+  const [summaryOpen, setSummaryOpen] = useState(false);
 
   // الحالة الحالية للحجز بعد حساب أي إضافات سابقة (مش مرفوضة)
   const current = useMemo(() => {
@@ -367,119 +370,111 @@ const Extras: React.FC = () => {
           </form>
         )}
 
-        {/* ملخص الحجز (في خطوتي الاختيار والدفع) */}
+        {/* ملخص الحجز -- بيتفتح ويتقفل، والافتراضي مقفول */}
         {booking && current && (stage === "choose" || stage === "pay") && (
-          <div className="rounded-3xl bg-gradient-to-br from-primary to-[#3d0716] text-white p-5 sm:p-6 shadow-sm">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <p className="text-[11px] text-white/70 font-semibold">حجزك</p>
-                <p className="text-lg font-black truncate">{booking.customer_name}</p>
-                <p className="text-xs text-white/80 mt-0.5">{programLabel(getDetail(booking, "program"))}</p>
-              </div>
-              <span
-                className={`shrink-0 text-[11px] font-bold rounded-full px-2.5 py-1 ${
-                  booking.status === "approved" ? "bg-white/20 text-white" : "bg-accent/25 text-white"
-                }`}
-              >
-                {booking.status === "approved" ? "مؤكَّد" : "قيد المراجعة"}
+          <section className="rounded-2xl border border-border/70 bg-card overflow-hidden">
+            <button
+              type="button"
+              onClick={() => setSummaryOpen((o) => !o)}
+              aria-expanded={summaryOpen}
+              className="w-full flex items-center justify-between gap-3 px-4 py-3.5 text-right hover:bg-muted/30 transition-colors"
+            >
+              <span className="min-w-0">
+                <span className="block text-sm font-bold text-foreground truncate">
+                  {summaryOpen ? "إخفاء ملخص حجزك" : "عرض ملخص حجزك"}
+                </span>
+                <span className="block text-xs text-muted-foreground mt-0.5 truncate">
+                  {booking.customer_name} · {current.attendees} أفراد · {current.hasCrystal ? "درع كريستال" : "درع قطيفة"}
+                  {current.honors.length > 0 ? ` · ${current.honors.length} تكريم` : ""}
+                </span>
               </span>
-            </div>
-            <div className="grid grid-cols-3 gap-2 mt-4 text-center">
-              <div className="rounded-xl bg-white/10 py-2.5">
-                <p className="text-lg font-black">{current.attendees}</p>
-                <p className="text-[10px] text-white/75">أفراد</p>
-              </div>
-              <div className="rounded-xl bg-white/10 py-2.5">
-                <p className="text-sm font-black mt-0.5">{current.hasCrystal ? "كريستال" : "قطيفة"}</p>
-                <p className="text-[10px] text-white/75 mt-0.5">الدرع</p>
-              </div>
-              <div className="rounded-xl bg-white/10 py-2.5">
-                <p className="text-lg font-black">{current.honors.length}</p>
-                <p className="text-[10px] text-white/75">تكريم</p>
-              </div>
-            </div>
-            <p className="text-[11px] text-white/60 mt-3 font-mono">{booking.order_number}</p>
-          </div>
-        )}
+              <ChevronDown
+                className={`w-5 h-5 text-muted-foreground shrink-0 transition-transform duration-300 ${summaryOpen ? "rotate-180" : ""}`}
+              />
+            </button>
 
-        {/* وضعك الحالي + سجل الإضافات */}
-        {booking && current && stage === "choose" && (
-          <section className="rounded-3xl border border-border/70 bg-card overflow-hidden animate-fade-in">
-            <div className="px-5 pt-4 pb-3 flex items-center justify-between gap-3">
-              <h3 className="text-base font-bold text-foreground">وضعك الحالي</h3>
-              <StatusBadge status={booking.status} />
-            </div>
-            <dl className="divide-y divide-border/60 text-sm">
-              <div className="flex items-start justify-between gap-3 px-5 py-3">
-                <dt className="text-muted-foreground shrink-0">التذكرة</dt>
-                <dd className="font-semibold text-left">
-                  تذكرة الخريج + {EVENT.freeCompanions} مرافقين مجانًا
-                </dd>
-              </div>
-              <div className="flex items-start justify-between gap-3 px-5 py-3">
-                <dt className="text-muted-foreground shrink-0">المرافقون الإضافيون</dt>
-                <dd className="font-semibold text-left">
-                  {current.extra === 0 ? "لا يوجد" : `${current.extra} مرافق`}
-                  {current.pendingExtra > 0 && (
-                    <span className="block text-xs text-[#8a5f00] font-medium mt-0.5">
-                      منهم {current.pendingExtra} قيد المراجعة
-                    </span>
-                  )}
-                </dd>
-              </div>
-              <div className="flex items-start justify-between gap-3 px-5 py-3">
-                <dt className="text-muted-foreground shrink-0">درع التخرج</dt>
-                <dd className="font-semibold text-left">
-                  {current.hasCrystal ? "درع كريستال" : "درع قطيفة"}
-                  {current.crystalPending && (
-                    <span className="block text-xs text-[#8a5f00] font-medium mt-0.5">الترقية قيد المراجعة</span>
-                  )}
-                </dd>
-              </div>
-              <div className="flex items-start justify-between gap-3 px-5 py-3">
-                <dt className="text-muted-foreground shrink-0">تكريم أولياء الأمور</dt>
-                <dd className="font-semibold text-left space-y-1">
-                  {current.honorRows.length === 0
-                    ? "لا يوجد"
-                    : current.honorRows.map((h, i) => (
-                        <span key={i} className="flex items-center justify-end gap-2">
-                          <span>
-                            {h.name} <span className="text-muted-foreground font-medium">({h.shield})</span>
-                          </span>
-                          {h.status !== "approved" && <StatusBadge status={h.status} />}
-                        </span>
-                      ))}
-                </dd>
-              </div>
-              <div className="flex items-center justify-between gap-3 px-5 py-3 bg-muted/30">
-                <dt className="text-muted-foreground">إجمالي الحضور</dt>
-                <dd className="font-black text-primary">{current.attendees} أفراد</dd>
-              </div>
-            </dl>
-
-            {addonHistory.length > 0 && (
-              <div className="border-t border-border/60 px-5 py-4 space-y-2.5">
-                <h4 className="text-sm font-bold text-foreground">طلبات الإضافات السابقة</h4>
-                {addonHistory.map((b) => (
-                  <div key={b.id} className="rounded-2xl border border-border/60 bg-background px-3.5 py-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] font-mono text-muted-foreground">{b.order_number}</span>
-                      <StatusBadge status={b.status} />
-                    </div>
-                    <p className={`text-sm mt-1.5 ${b.status === "rejected" ? "line-through text-muted-foreground" : "text-foreground"}`}>
-                      {addonItems(b).join("، ")}
-                    </p>
-                    <div className="flex items-center justify-between mt-1.5 text-xs text-muted-foreground">
-                      <span>{new Date(b.created_at).toLocaleDateString("ar-EG", { day: "numeric", month: "long" })}</span>
-                      <span className="font-bold text-foreground">{Number(b.total_price)} ج</span>
-                    </div>
+            <div className={`grid transition-[grid-template-rows] duration-300 ease-out ${summaryOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
+              <div className="overflow-hidden">
+                <div className="border-t border-border/60 px-4 py-3 flex items-center justify-between gap-3">
+                  <span className="min-w-0">
+                    <span className="block text-xs text-muted-foreground">{programLabel(getDetail(booking, "program"))}</span>
+                    <span className="block text-[11px] text-muted-foreground font-mono mt-0.5">{booking.order_number}</span>
+                  </span>
+                  <StatusBadge status={booking.status} />
+                </div>
+                <dl className="divide-y divide-border/60 text-sm">
+                  <div className="flex items-start justify-between gap-3 px-5 py-3">
+                    <dt className="text-muted-foreground shrink-0">التذكرة</dt>
+                    <dd className="font-semibold text-left">
+                      تذكرة الخريج + {EVENT.freeCompanions} مرافقين مجانًا
+                    </dd>
                   </div>
-                ))}
-                {addonHistory.some((b) => b.status === "rejected") && (
-                  <p className="text-xs text-muted-foreground">الطلبات المرفوضة غير محسوبة في وضعك الحالي، ويمكنك طلبها من جديد.</p>
+                  <div className="flex items-start justify-between gap-3 px-5 py-3">
+                    <dt className="text-muted-foreground shrink-0">المرافقون الإضافيون</dt>
+                    <dd className="font-semibold text-left">
+                      {current.extra === 0 ? "لا يوجد" : `${current.extra} مرافق`}
+                      {current.pendingExtra > 0 && (
+                        <span className="block text-xs text-[#8a5f00] font-medium mt-0.5">
+                          منهم {current.pendingExtra} قيد المراجعة
+                        </span>
+                      )}
+                    </dd>
+                  </div>
+                  <div className="flex items-start justify-between gap-3 px-5 py-3">
+                    <dt className="text-muted-foreground shrink-0">درع التخرج</dt>
+                    <dd className="font-semibold text-left">
+                      {current.hasCrystal ? "درع كريستال" : "درع قطيفة"}
+                      {current.crystalPending && (
+                        <span className="block text-xs text-[#8a5f00] font-medium mt-0.5">الترقية قيد المراجعة</span>
+                      )}
+                    </dd>
+                  </div>
+                  <div className="flex items-start justify-between gap-3 px-5 py-3">
+                    <dt className="text-muted-foreground shrink-0">تكريم أولياء الأمور</dt>
+                    <dd className="font-semibold text-left space-y-1">
+                      {current.honorRows.length === 0
+                        ? "لا يوجد"
+                        : current.honorRows.map((h, i) => (
+                            <span key={i} className="flex items-center justify-end gap-2">
+                              <span>
+                                {h.name} <span className="text-muted-foreground font-medium">({h.shield})</span>
+                              </span>
+                              {h.status !== "approved" && <StatusBadge status={h.status} />}
+                            </span>
+                          ))}
+                    </dd>
+                  </div>
+                  <div className="flex items-center justify-between gap-3 px-5 py-3 bg-muted/30">
+                    <dt className="text-muted-foreground">إجمالي الحضور</dt>
+                    <dd className="font-black text-primary">{current.attendees} أفراد</dd>
+                  </div>
+                </dl>
+
+                {addonHistory.length > 0 && (
+                  <div className="border-t border-border/60 px-5 py-4 space-y-2.5">
+                    <h4 className="text-sm font-bold text-foreground">طلبات الإضافات السابقة</h4>
+                    {addonHistory.map((b) => (
+                      <div key={b.id} className="rounded-2xl border border-border/60 bg-background px-3.5 py-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-mono text-muted-foreground">{b.order_number}</span>
+                          <StatusBadge status={b.status} />
+                        </div>
+                        <p className={`text-sm mt-1.5 ${b.status === "rejected" ? "line-through text-muted-foreground" : "text-foreground"}`}>
+                          {addonItems(b).join("، ")}
+                        </p>
+                        <div className="flex items-center justify-between mt-1.5 text-xs text-muted-foreground">
+                          <span>{new Date(b.created_at).toLocaleDateString("ar-EG", { day: "numeric", month: "long" })}</span>
+                          <span className="font-bold text-foreground">{Number(b.total_price)} ج</span>
+                        </div>
+                      </div>
+                    ))}
+                    {addonHistory.some((b) => b.status === "rejected") && (
+                      <p className="text-xs text-muted-foreground">الطلبات المرفوضة غير محسوبة في وضعك الحالي، ويمكنك طلبها من جديد.</p>
+                    )}
+                  </div>
                 )}
               </div>
-            )}
+            </div>
           </section>
         )}
 
@@ -493,7 +488,7 @@ const Extras: React.FC = () => {
         {stage === "choose" && current && (
           <div className="flex items-center gap-3 pt-1">
             <span className="h-px flex-1 bg-border" />
-            <span className="text-sm font-bold text-foreground">المتاح لك الآن</span>
+            <span className="text-sm font-bold text-foreground">اختر إضافاتك</span>
             <span className="h-px flex-1 bg-border" />
           </div>
         )}
@@ -501,17 +496,10 @@ const Extras: React.FC = () => {
         {/* 2) اختيار الإضافات */}
         {stage === "choose" && current && (
           <div className="space-y-5 animate-fade-in">
-            {/* ترقية الدرع */}
+            {/* ترقية الدرع -- بتظهر بس لو لسه متاحة */}
+            {!current.hasCrystal && (
             <section className="space-y-2.5">
               <h3 className="text-base font-bold text-foreground">درع التخرج</h3>
-              {current.hasCrystal ? (
-                <div className="rounded-2xl border border-primary/20 bg-primary/[0.04] p-4 flex items-center gap-3 text-sm">
-                  <CheckCircle className="w-5 h-5 text-primary shrink-0" />
-                  <span className="text-foreground font-semibold">
-                    {current.crystalPending ? "طلبت ترقية الدرع إلى كريستال، وهي قيد المراجعة." : "درعك كريستال بالفعل."}
-                  </span>
-                </div>
-              ) : (
                 <button
                   type="button"
                   onClick={() => setUpgradeShield((v) => !v)}
@@ -542,8 +530,8 @@ const Extras: React.FC = () => {
                     {upgradeShield && <CheckCircle className="w-3.5 h-3.5 text-white" />}
                   </span>
                 </button>
-              )}
             </section>
+            )}
 
             {/* مرافقون إضافيون */}
             <section className="space-y-2.5">
@@ -587,11 +575,9 @@ const Extras: React.FC = () => {
             <section className="space-y-2.5">
               <div>
                 <h3 className="text-base font-bold text-foreground">تكريم أولياء الأمور</h3>
-                {current.honors.length > 0 && (
-                  <p className="text-xs text-muted-foreground mt-1">
-                    مسجَّل لديك: {current.honors.map((h) => `${h.name} (${h.shield})`).join("، ")}
-                  </p>
-                )}
+                <p className="text-xs text-muted-foreground mt-1">
+                  درع قطيفة أو كريستال باسم من تريد تكريمه.
+                </p>
               </div>
 
               {honorees.map((h, i) => (
